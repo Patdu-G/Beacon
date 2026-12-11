@@ -1,7 +1,6 @@
 <?php
 require __DIR__ . '/includes/auth.php';
 
-unset($_SESSION['bcn_uid']);
-session_regenerate_id(true);
+logout();
 header('Location: login.php');
 exit;

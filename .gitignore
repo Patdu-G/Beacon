@@ -1,0 +1,6 @@
+# Database password (each computer has its own copy of includes/config.php)
+includes/config.php
+
+# Photos sent by residents and responders
+uploads/incidents/*
+!uploads/incidents/.gitkeep

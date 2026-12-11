@@ -5,70 +5,49 @@ $currentUser = require_resident();
 
 $activePage = 'profile';
 $pageTitle  = 'Profile';
-$puroks = ['Purok 1', 'Purok 2', 'Purok 3', 'Purok 4', 'Purok 5', 'Purok 6'];
 $uid = $currentUser['id'];
 
-// ---------- POST: save details / notification settings / password (redirects back with a flash) ----------
+// ---------- POST: save details / password (then back to this page with a message) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $flash = ['errors' => [], 'old' => []];
-    $users = users_all();
-    $profile = resident_profile($uid);
-    $mobile = fn($v) => preg_replace('/\D/', '', (string) $v);
 
-    if (!hash_equals(csrf_token(), $_POST['csrf'] ?? '')) {
+    if (!csrf_ok()) {
         $flash['errors']['form'] = 'Your session expired. Please try again.';
     } elseif ($action === 'details') {
-        $in = [
-            'name'              => trim($_POST['name'] ?? ''),
-            'mobile'            => $mobile($_POST['mobile'] ?? ''),
-            'purok'             => $_POST['purok'] ?? '',
-            'address'           => trim($_POST['address'] ?? ''),
-            'emergency_name'    => trim($_POST['emergency_name'] ?? ''),
-            'emergency_contact' => $mobile($_POST['emergency_contact'] ?? ''),
-        ];
-        $e = [];
-        if ($in['name'] === '' || mb_strlen($in['name']) > 80) $e['name'] = 'Enter your full name.';
-        if (!preg_match('/^9\d{9}$/', $in['mobile'])) $e['mobile'] = 'Enter a 10-digit mobile number starting with 9.';
-        if (!in_array($in['purok'], $puroks, true)) $e['purok'] = 'Select your purok.';
-        if (mb_strlen($in['address']) > 120) $e['address'] = 'Keep the address under 120 characters.';
-        if (mb_strlen($in['emergency_name']) > 80) $e['emergency_name'] = 'Keep the name under 80 characters.';
-        if ($in['emergency_contact'] !== '' && !preg_match('/^9\d{9}$/', $in['emergency_contact'])) $e['emergency_contact'] = 'Enter a 10-digit mobile number starting with 9.';
-
+        [$val, $e] = read_person_form($_POST);
+        $val['emergency_contact_name'] = trim($_POST['emergency_contact_name'] ?? '');
+        $val['emergency_contact_no']   = mobile_for_db($_POST['emergency_contact_no'] ?? '');
+        if ($val['emergency_contact_no'] !== '' && !preg_match('/^\+639\d{9}$/', $val['emergency_contact_no'])) {
+            $e['emergency_contact_no'] = 'Enter a 10-digit mobile number starting with 9.';
+        }
+        if (!$e) {
+            try {
+                db_call('update_user', ['p_actor_id' => $uid, 'p_user_id' => $uid] + person_args($val) + [
+                    'p_emergency_contact_name' => $val['emergency_contact_name'],
+                    'p_emergency_contact_no'   => $val['emergency_contact_no'],
+                ]);
+                $flash['success'] = 'Changes saved.';
+            } catch (UserError $ex) {
+                $e['form'] = $ex->getMessage();
+            }
+        }
         if ($e) {
             $flash['errors'] = $e;
-            $flash['old'] = $in;
-        } else {
-            $users[$uid]['name']     = $in['name'];
-            $users[$uid]['contact']  = '0' . $in['mobile'];
-            $users[$uid]['position'] = $in['purok']; // residents' "position" is their purok (shown in Users & Roles)
-            users_save($users);
-            $profile['address']           = $in['address'];
-            $profile['emergency_name']    = $in['emergency_name'];
-            $profile['emergency_contact'] = $in['emergency_contact'] !== '' ? '0' . $in['emergency_contact'] : '';
-            resident_profile_save($uid, $profile);
-            $flash['success'] = 'Changes saved.';
+            $flash['old'] = $val;
         }
-    } elseif ($action === 'prefs') {
-        foreach (['sms', 'browser', 'advisories'] as $k) $profile['prefs'][$k] = isset($_POST[$k]);
-        resident_profile_save($uid, $profile);
-        $flash['success'] = 'Notification settings saved.';
     } elseif ($action === 'password') {
-        $cur = (string) ($_POST['current'] ?? '');
-        $pw  = (string) ($_POST['password'] ?? '');
-        $pw2 = (string) ($_POST['password_confirm'] ?? '');
+        $pw = (string) ($_POST['password'] ?? '');
         $e = [];
-        if (!password_matches($users[$uid], $cur)) $e['current'] = 'That’s not your current password.';
-        if (strlen($pw) < 8 || strlen($pw) > 12 || !preg_match('/[A-Za-z]/', $pw) || !preg_match('/\d/', $pw) || !preg_match('/[^A-Za-z\d]/', $pw)) {
-            $e['password'] = 'Use 8–12 characters with letters, numbers and a symbol.';
-        }
-        if ($pw !== $pw2) $e['password_confirm'] = 'Passwords don’t match.';
+        $account = db_row('get_login', ['p_email' => $currentUser['email']]);
+        if (!password_verify((string) ($_POST['current'] ?? ''), $account['password_hash'])) $e['current'] = 'That’s not your current password.';
+        if ($problem = password_problem($pw)) $e['password'] = $problem;
+        if ($pw !== (string) ($_POST['password_confirm'] ?? '')) $e['password_confirm'] = 'Passwords don’t match.';
         if ($e) {
             $flash['errors'] = $e;
             $flash['open'] = 'password';
         } else {
-            $users[$uid]['password'] = password_hash($pw, PASSWORD_DEFAULT);
-            users_save($users);
+            db_call('change_password', ['p_user_id' => $uid, 'p_password_hash' => password_hash($pw, PASSWORD_DEFAULT)]);
             $flash['success'] = 'Password changed. Use your new password next time you log in.';
         }
     }
@@ -82,25 +61,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $flash  = $_SESSION['bcn_profile_flash'] ?? [];
 unset($_SESSION['bcn_profile_flash']);
 $errors = $flash['errors'] ?? [];
-$profile = resident_profile($uid);
-$user = users_all()[$uid];
-$email = $currentUser['email'] ?? (array_search($uid, demo_accounts(), true) ?: null);
+$val    = ($flash['old'] ?? []) ?: $currentUser;   // after an error, show what the person typed
 
-$val = [
-    'name'              => $flash['old']['name'] ?? $user['name'],
-    'mobile'            => $flash['old']['mobile'] ?? substr(preg_replace('/\D/', '', $user['contact']), 1),
-    'purok'             => $flash['old']['purok'] ?? $user['position'],
-    'address'           => $flash['old']['address'] ?? $profile['address'],
-    'emergency_name'    => $flash['old']['emergency_name'] ?? $profile['emergency_name'],
-    'emergency_contact' => $flash['old']['emergency_contact'] ?? substr(preg_replace('/\D/', '', $profile['emergency_contact']), 1),
-];
 $err = fn($k) => isset($errors[$k]) ? '<p class="bcn-field-error">' . e($errors[$k]) . '</p>' : '';
 $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
-$prefs = [
-    'sms'        => ['SMS alerts',            'Text me about emergencies near my purok'],
-    'browser'    => ['Browser notifications', 'Show alerts on this computer while BEACON is open'],
-    'advisories' => ['Barangay advisories',   'Typhoon, flood and other announcements from Barangay Wawa'],
-];
+$home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float) $val['home_longitude']] : null;
 ?>
 <!doctype html>
 <html lang="en">
@@ -129,10 +94,10 @@ $prefs = [
     <aside class="d-flex flex-column gap-4">
       <section class="bcn-card bcn-res-card bcn-res-id">
         <span class="bcn-res-id-avatar"><?= e($currentUser['initials']) ?></span>
-        <h2 class="bcn-h3 mb-0"><?= e($user['name']) ?></h2>
-        <p class="bcn-body text-secondary-bcn mb-0">Resident · <?= e($user['position']) ?>, Brgy. Wawa</p>
+        <h2 class="bcn-h3 mb-0"><?= e($currentUser['name']) ?></h2>
+        <p class="bcn-body text-secondary-bcn mb-0">Resident · <?= e($currentUser['purok']) ?>, Brgy. Wawa</p>
         <span class="bcn-res-verified"><?= icon('check', 14) ?>Verified resident</span>
-        <?php if ($email): ?><p class="bcn-caption text-secondary-bcn mb-0"><?= e($email) ?></p><?php endif; ?>
+        <p class="bcn-caption text-secondary-bcn mb-0"><?= e($currentUser['email']) ?></p>
       </section>
 
       <section class="bcn-card bcn-res-account">
@@ -150,40 +115,27 @@ $prefs = [
         <input type="hidden" name="action" value="details">
         <h2 class="bcn-h3 mb-0">Personal information</h2>
 
-        <div class="bcn-res-fields">
+        <?php $prefix = 'p'; require __DIR__ . '/../includes/person-fields.php'; ?>
+
+        <div class="bcn-field">
+          <span class="bcn-field-label">Your home on the map</span>
+          <p class="bcn-caption text-secondary-bcn mb-0">You get alerts for emergencies within 500 m of this pin. Only barangay staff can see it.</p>
+          <?= map_tag('pHome', ['pick' => ['lat' => 'pLat', 'lng' => 'pLng'], 'start' => $home, 'puroks' => true, 'height' => 220]) ?>
+          <input type="hidden" name="home_latitude" id="pLat" value="<?= e($val['home_latitude'] ?? '') ?>">
+          <input type="hidden" name="home_longitude" id="pLng" value="<?= e($val['home_longitude'] ?? '') ?>">
+          <button type="button" class="bcn-link-red align-self-start" data-locate="pHome">Use my current location</button>
+        </div>
+
+        <h2 class="bcn-h3 mb-0">Emergency contact <span class="bcn-opt">(optional)</span></h2>
+        <div class="bcn-auth-row">
           <div class="bcn-field">
-            <label class="bcn-field-label" for="pName">Full name</label>
-            <div class="bcn-box<?= $inv('name') ?>"><input id="pName" name="name" value="<?= e($val['name']) ?>" maxlength="80" autocomplete="name" required></div>
-            <?= $err('name') ?>
+            <label class="bcn-field-label" for="pEName">Name and relationship</label>
+            <div class="bcn-box"><input id="pEName" name="emergency_contact_name" value="<?= e($val['emergency_contact_name'] ?? '') ?>" maxlength="150" placeholder="e.g. Maria Dela Cruz (mother)"></div>
           </div>
           <div class="bcn-field">
-            <label class="bcn-field-label" for="pMobile">Mobile number</label>
-            <div class="bcn-box has-prefix<?= $inv('mobile') ?>"><span class="bcn-prefix">+63</span><input id="pMobile" name="mobile" value="<?= e($val['mobile']) ?>" inputmode="numeric" maxlength="12" autocomplete="tel-national" placeholder="912 345 6789" required></div>
-            <?= $err('mobile') ?>
-          </div>
-          <div class="bcn-field">
-            <label class="bcn-field-label" for="pPurok">Purok</label>
-            <div class="bcn-box is-select<?= $inv('purok') ?>">
-              <select id="pPurok" name="purok" required>
-                <?php foreach ($puroks as $p): ?><option<?= $val['purok'] === $p ? ' selected' : '' ?>><?= $p ?></option><?php endforeach; ?>
-              </select>
-            </div>
-            <?= $err('purok') ?>
-          </div>
-          <div class="bcn-field">
-            <label class="bcn-field-label" for="pAddress">Street address <span class="bcn-opt">(optional)</span></label>
-            <div class="bcn-box<?= $inv('address') ?>"><input id="pAddress" name="address" value="<?= e($val['address']) ?>" maxlength="120" autocomplete="street-address" placeholder="House no., street"></div>
-            <?= $err('address') ?>
-          </div>
-          <div class="bcn-field">
-            <label class="bcn-field-label" for="pEName">Emergency contact <span class="bcn-opt">(optional)</span></label>
-            <div class="bcn-box<?= $inv('emergency_name') ?>"><input id="pEName" name="emergency_name" value="<?= e($val['emergency_name']) ?>" maxlength="80" placeholder="Name and relationship"></div>
-            <?= $err('emergency_name') ?>
-          </div>
-          <div class="bcn-field">
-            <label class="bcn-field-label" for="pEContact">Emergency contact number <span class="bcn-opt">(optional)</span></label>
-            <div class="bcn-box has-prefix<?= $inv('emergency_contact') ?>"><span class="bcn-prefix">+63</span><input id="pEContact" name="emergency_contact" value="<?= e($val['emergency_contact']) ?>" inputmode="numeric" maxlength="12" placeholder="912 345 6789"></div>
-            <?= $err('emergency_contact') ?>
+            <label class="bcn-field-label" for="pEContact">Mobile number</label>
+            <div class="bcn-box has-prefix<?= $inv('emergency_contact_no') ?>"><span class="bcn-prefix">+63</span><input id="pEContact" name="emergency_contact_no" value="<?= e(substr(str_replace(' ', '', format_mobile($val['emergency_contact_no'] ?? '')), 1)) ?>" inputmode="numeric" maxlength="12" placeholder="912 345 6789" data-mobile></div>
+            <?= $err('emergency_contact_no') ?>
           </div>
         </div>
 
@@ -191,27 +143,6 @@ $prefs = [
           <a href="profile.php" class="bcn-res-btn-ghost">Cancel</a>
           <button type="submit" class="bcn-btn-red">Save changes</button>
         </div>
-      </form>
-
-      <!-- Notification settings (saved as soon as a switch changes) -->
-      <form method="post" action="profile.php" class="bcn-card bcn-res-card" id="bcnPrefsForm">
-        <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
-        <input type="hidden" name="action" value="prefs">
-        <h2 class="bcn-h3 mb-0">Notifications</h2>
-        <div class="bcn-res-prefs">
-          <?php foreach ($prefs as $key => [$label, $hint]): ?>
-            <label class="bcn-res-pref" for="pref-<?= $key ?>">
-              <span class="d-flex flex-column">
-                <span class="bcn-body-strong"><?= e($label) ?></span>
-                <span class="bcn-caption text-secondary-bcn"><?= e($hint) ?></span>
-              </span>
-              <span class="form-check form-switch bcn-res-switch m-0">
-                <input class="form-check-input" type="checkbox" role="switch" id="pref-<?= $key ?>" name="<?= $key ?>"<?= $profile['prefs'][$key] ? ' checked' : '' ?>>
-              </span>
-            </label>
-          <?php endforeach; ?>
-        </div>
-        <noscript><button type="submit" class="bcn-btn-red align-self-end">Save settings</button></noscript>
       </form>
     </div>
   </div>
@@ -252,6 +183,7 @@ $prefs = [
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/forms.js"></script>
 <script src="../assets/js/resident.js"></script>
 </body>
 </html>

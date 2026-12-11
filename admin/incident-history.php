@@ -6,30 +6,23 @@ $currentUser = require_login();
 $activePage = 'history';
 $icons = '../assets/img/icons/';
 
-$all      = incident_history();
-$filters  = history_filters($_GET);
-$rows     = filter_incidents($all, $filters);
-$presets  = date_presets();
+$filters = history_filters($_GET);
+$args    = filter_args($filters);
+$presets = date_presets();
 
-$monthCount = count(filter_incidents($all, ['q' => '', 'type' => 'all', 'status' => 'all', 'purok' => 'all', 'date' => 'month']));
-
-// Pagination
+// The database does the searching, filtering and counting; we only ask for one page
 $perPage = 9;
-$total   = count($rows);
+$total   = (int) db_value('count_reports', $args);
 $pages   = max(1, (int) ceil($total / $perPage));
 $page    = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
 $offset  = ($page - 1) * $perPage;
-$visible = array_slice($rows, $offset, $perPage);
+$visible = db_rows('search_reports', $args + ['p_limit' => $perPage, 'p_offset' => $offset]);
 
-/** Build a URL that keeps the current filters and overrides some keys. */
-function history_url(array $filters, array $override = []): string
-{
-    $params = array_merge($filters, $override);
-    $params = array_filter($params, fn($v, $k) => !($v === 'all' || $v === '' || ($k === 'date' && $v === 'month') || ($k === 'page' && (int) $v <= 1)), ARRAY_FILTER_USE_BOTH);
-    return 'incident-history.php' . ($params ? '?' . http_build_query($params) : '');
-}
+[, $monthFrom, $monthTo] = $presets['month'];
+$monthCount = (int) db_value('count_reports', ['p_from' => $monthFrom, 'p_to' => $monthTo]);
 
-$highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
+$history_url = fn(array $override = []) => 'incident-history.php' . filter_query($filters, $override);
+$printLimit  = 200;   // printing more than this at once is too heavy for a browser
 ?>
 <!doctype html>
 <html lang="en">
@@ -55,13 +48,13 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
     </button>
     <div class="bcn-title">
       <h1 class="bcn-h1">Incident History</h1>
-      <p class="bcn-body text-secondary-bcn mb-0">Every report from submission to resolution. <?= $monthCount ?> incidents this month.</p>
+      <p class="bcn-body text-secondary-bcn mb-0">Every report from submission to resolution. <?= number_format($monthCount) ?> reports this month.</p>
     </div>
     <div class="dropdown">
       <button type="button" class="bcn-btn-outline-red" data-bs-toggle="dropdown" aria-expanded="false">Export report (PDF/CSV)</button>
-      <?php $qs = substr(history_url($filters), strlen('incident-history.php')); ?>
+      <?php $qs = filter_query($filters); ?>
       <ul class="dropdown-menu dropdown-menu-end bcn-dropdown">
-        <li><a class="dropdown-item" href="incident-report.php?all=1<?= e($qs ? '&' . ltrim($qs, '?') : '') ?>&print=1" target="_blank">Print all reports (PDF) · <?= $total ?></a></li>
+        <li><a class="dropdown-item" href="incident-report.php?all=1<?= e($qs ? '&' . ltrim($qs, '?') : '') ?>&print=1" target="_blank">Print reports (PDF) · <?= $total > $printLimit ? 'first ' . $printLimit . ' of ' . number_format($total) : $total ?></a></li>
         <li><a class="dropdown-item" href="export-incidents.php<?= e($qs) ?>">Download CSV</a></li>
       </ul>
     </div>
@@ -71,7 +64,7 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
   <form class="bcn-filters" method="get" action="incident-history.php" id="bcnFilters">
     <label class="bcn-search bcn-w-260">
       <img src="<?= $icons ?>search.svg" width="18" height="18" alt="">
-      <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="Search by ID, resident or purok" aria-label="Search by ID, resident or purok">
+      <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="Search by ID, resident, responder or purok" aria-label="Search by ID, resident, responder or purok">
     </label>
 
     <label class="bcn-select bcn-w-170">
@@ -98,8 +91,8 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
       <span class="bcn-select-label">Purok:</span>
       <select name="purok" aria-label="Purok">
         <option value="all">All puroks</option>
-        <?php foreach ($puroks as $p): ?>
-          <option value="<?= e($p) ?>"<?= $filters['purok'] === $p ? ' selected' : '' ?>><?= e($p) ?></option>
+        <?php foreach (puroks() as $id => $p): ?>
+          <option value="<?= $id ?>"<?= $filters['purok'] === $id ? ' selected' : '' ?>><?= e($p['name']) ?></option>
         <?php endforeach; ?>
       </select>
     </label>
@@ -113,7 +106,7 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
       </select>
     </label>
 
-    <?php if (history_url($filters) !== 'incident-history.php'): ?>
+    <?php if (filter_query($filters) !== ''): ?>
       <a href="incident-history.php" class="bcn-link-muted">Clear filters</a>
     <?php endif; ?>
     <noscript><button type="submit" class="bcn-btn-outline-red">Apply</button></noscript>
@@ -135,24 +128,24 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
         </thead>
         <tbody>
           <?php foreach ($visible as $r): ?>
-            <tr class="bcn-row-link<?= $highlight === $r['id'] ? ' is-highlight' : '' ?>" data-href="incident-report.php?id=<?= e($r['id']) ?>">
-              <td class="bcn-id"><a href="incident-report.php?id=<?= e($r['id']) ?>">#<?= e($r['id']) ?></a></td>
-              <td><span class="d-inline-flex align-items-center gap-2"><img src="<?= $icons ?>type-<?= $r['type'] ?>.svg" width="18" height="18" alt=""><?= e($incidentTypes[$r['type']]['label']) ?></span></td>
-              <td><?= e($r['purok']) ?></td>
-              <td><?= e($r['reporter']) ?></td>
-              <td><?= e(fmt_reported($r['reported_at'])) ?></td>
-              <td><?= e($r['responder'] ?? '—') ?></td>
-              <td><?= e(fmt_resolved($r['resolved_at'])) ?></td>
+            <tr class="bcn-row-link" data-href="incident-report.php?id=<?= $r['report_id'] ?>">
+              <td class="bcn-id"><a href="incident-report.php?id=<?= $r['report_id'] ?>">#<?= e($r['report_code']) ?></a></td>
+              <td><span class="d-inline-flex align-items-center gap-2"><img src="<?= $icons ?>type-<?= $r['incident_type'] ?>.svg" width="18" height="18" alt=""><?= e($incidentTypes[$r['incident_type']]['label']) ?></span></td>
+              <td><?= e($r['purok_name']) ?></td>
+              <td><?= e($r['reporter_name']) ?></td>
+              <td><?= e(fmt_reported($r['created_at'])) ?></td>
+              <td><?= e($r['responder_name'] ?? '—') ?></td>
+              <td><?= $r['resolved_at'] ? e(fmt_reported($r['resolved_at'])) : '—' ?></td>
               <td><span class="bcn-badge is-<?= $r['status'] ?>"><span class="bcn-badge-dot"></span><span class="bcn-badge-text"><?= $statusLabels[$r['status']] ?></span></span></td>
               <td class="text-end">
-                <a class="bcn-row-download" href="incident-report.php?id=<?= e($r['id']) ?>&amp;print=1" target="_blank" title="Download report #<?= e($r['id']) ?> as PDF">
+                <a class="bcn-row-download" href="incident-report.php?id=<?= $r['report_id'] ?>&amp;print=1" target="_blank" title="Download report #<?= e($r['report_code']) ?> as PDF">
                   <img src="<?= $icons ?>download-red.svg" width="16" height="16" alt="">Download
                 </a>
               </td>
             </tr>
           <?php endforeach; ?>
           <?php if (!$visible): ?>
-            <tr><td colspan="9" class="text-center text-secondary-bcn py-5">No incidents match these filters.</td></tr>
+            <tr><td colspan="9" class="text-center text-secondary-bcn py-5">No reports match these filters.</td></tr>
           <?php endif; ?>
         </tbody>
       </table>
@@ -160,18 +153,19 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
 
     <footer class="bcn-table-footer">
       <p class="bcn-body text-secondary-bcn mb-0 flex-grow-1">
-        <?= $total ? 'Showing ' . ($offset + 1) . '–' . ($offset + count($visible)) . ' of ' . $total . ' incidents' : 'No incidents' ?>
+        <?= $total ? 'Showing ' . number_format($offset + 1) . '–' . number_format($offset + count($visible)) . ' of ' . number_format($total) . ' reports' : 'No reports' ?>
       </p>
       <?php if ($pages > 1): ?>
         <nav class="bcn-pager" aria-label="Pages">
           <?php if ($page > 1): ?>
-            <a href="<?= e(history_url($filters, ['page' => $page - 1])) ?>">← Prev</a>
+            <a href="<?= e($history_url(['page' => $page - 1])) ?>">← Prev</a>
           <?php endif; ?>
-          <?php for ($p = 1; $p <= $pages; $p++): ?>
-            <a href="<?= e(history_url($filters, ['page' => $p])) ?>"<?= $p === $page ? ' class="active" aria-current="page"' : '' ?>><?= $p ?></a>
-          <?php endfor; ?>
+          <?php foreach (page_numbers($page, $pages) as $p): ?>
+            <?php if ($p === null): ?><span aria-hidden="true">…</span>
+            <?php else: ?><a href="<?= e($history_url(['page' => $p])) ?>"<?= $p === $page ? ' class="active" aria-current="page"' : '' ?>><?= number_format($p) ?></a><?php endif; ?>
+          <?php endforeach; ?>
           <?php if ($page < $pages): ?>
-            <a href="<?= e(history_url($filters, ['page' => $page + 1])) ?>">Next →</a>
+            <a href="<?= e($history_url(['page' => $page + 1])) ?>">Next →</a>
           <?php endif; ?>
         </nav>
       <?php endif; ?>

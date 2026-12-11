@@ -2,7 +2,7 @@
 /**
  * Resident top bar (Figma RW-01 header). Set $activePage before including:
  * 'home' | 'reports' | 'profile'
- * Needs $currentUser and $notifications.
+ * Needs $currentUser. The bell shows the latest notifications from the database.
  */
 $activePage = $activePage ?? 'home';
 $navItems = [
@@ -10,7 +10,27 @@ $navItems = [
     ['key' => 'reports', 'label' => 'My Reports', 'href' => 'reports.php', 'icon' => 'nav-reports'],
     ['key' => 'profile', 'label' => 'Profile',    'href' => 'profile.php', 'icon' => 'user'],
 ];
-$unread = count(array_filter($notifications, fn($n) => $n['unread']));
+// Notifications from the database, turned into what the bell shows
+$rows = db_rows('get_notifications', ['p_user_id' => $currentUser['id'], 'p_limit' => 8]);
+$unread = (int) ($rows[0]['unread_count'] ?? 0);
+$notifications = array_map(function ($n) use ($incidentTypes) {
+    $code = $n['report_code'];
+    $type = $incidentTypes[$n['incident_type']]['label'];
+    return [
+        'unread' => $n['read_at'] === null,
+        'when'   => $n['created_at'],
+        'href'   => ($n['type'] === 'nearby' ? 'alert.php?id=' : 'report.php?id=') . $n['report_id'],
+    ] + match ($n['type']) {
+        'nearby'     => ['icon' => 'type-' . $n['incident_type'], 'tone' => $n['incident_type'],
+                          'title' => "$type alert near you", 'meta' => $n['purok_name'] . ' · ' . distance_label($n['distance_m'])],
+        'received'   => ['icon' => 'check', 'tone' => 'resolved',
+                          'title' => 'Barangay Wawa received your report', 'meta' => "#$code · $type"],
+        'responding' => ['icon' => 'nav-reports', 'tone' => 'gold',
+                          'title' => "Report #$code is now Responding", 'meta' => ($n['responder_name'] ?? 'A responder') . ' is on the way'],
+        default      => ['icon' => 'check', 'tone' => 'resolved',
+                          'title' => "Report #$code was resolved", 'meta' => $type],
+    };
+}, $rows);
 ?>
 <header class="bcn-res-header">
   <div class="bcn-res-bar">
@@ -42,7 +62,7 @@ $unread = count(array_filter($notifications, fn($n) => $n['unread']));
           <div class="bcn-res-panel-head">
             <span class="bcn-h3 mb-0">Notifications</span>
             <?php if ($unread): ?><span class="bcn-res-count" id="bcnUnreadCount"><?= $unread ?> new</span><?php endif; ?>
-            <button type="button" class="bcn-link-red ms-auto" id="bcnMarkRead">Mark all as read</button>
+            <?php if ($unread): ?><button type="button" class="bcn-link-red ms-auto" id="bcnMarkRead" data-url="../notifications-read.php" data-csrf="<?= csrf_token() ?>">Mark all as read</button><?php endif; ?>
           </div>
           <?php foreach ($notifications as $n): ?>
             <a href="<?= e($n['href']) ?>" class="bcn-res-notif<?= $n['unread'] ? ' is-unread' : '' ?>">
@@ -54,7 +74,7 @@ $unread = count(array_filter($notifications, fn($n) => $n['unread']));
               <?php if ($n['unread']): ?><span class="bcn-res-unread" aria-label="Unread"></span><?php endif; ?>
             </a>
           <?php endforeach; ?>
-          <a href="alert.php" class="bcn-res-panel-foot">View all notifications</a>
+          <?php if (!$notifications): ?><p class="bcn-caption text-secondary-bcn px-3 py-3 mb-0">No notifications yet.</p><?php endif; ?>
         </div>
       </div>
 
@@ -84,3 +104,6 @@ $unread = count(array_filter($notifications, fn($n) => $n['unread']));
     </div>
   </div>
 </header>
+<?php if ($currentUser['account_status'] === 'pending'): ?>
+  <div class="bcn-res-pending" role="status">Your account is waiting for verification by the barangay. You can already report emergencies. Alerts about emergencies near your home start once you are verified.</div>
+<?php endif; ?>

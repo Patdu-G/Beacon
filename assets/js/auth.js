@@ -15,25 +15,6 @@
     show(a.dataset.tabLink);
   }));
 
-  // ---- Show / hide password ----
-  document.querySelectorAll('[data-toggle-password]').forEach(btn => {
-    const input = document.getElementById(btn.dataset.togglePassword);
-    const img = btn.querySelector('img');
-    btn.addEventListener('click', () => {
-      const show = input.type === 'password';
-      input.type = show ? 'text' : 'password';
-      img.src = img.src.replace(show ? 'auth-eye.svg' : 'auth-eye-off.svg', show ? 'auth-eye-off.svg' : 'auth-eye.svg');
-      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-    });
-  });
-
-  // ---- Mobile number: digits only, formatted 912 345 6789 ----
-  const mobile = document.getElementById('mobile');
-  if (mobile) mobile.addEventListener('input', () => {
-    const d = mobile.value.replace(/\D/g, '').replace(/^0/, '').slice(0, 10);
-    mobile.value = [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(' ');
-  });
-
   // ---- Password strength + match ----
   const pw = document.getElementById('signupPassword');
   const pw2 = document.getElementById('passwordConfirm');
@@ -56,12 +37,4 @@
   }
   if (pw) { pw.addEventListener('input', update); pw2.addEventListener('input', update); }
 
-  // Clear a field's error state once the user edits it
-  document.querySelectorAll('.bcn-box.is-invalid input, .bcn-box.is-invalid select').forEach(el => {
-    el.addEventListener('input', () => {
-      el.closest('.bcn-box').classList.remove('is-invalid');
-      const msg = el.closest('.bcn-field').querySelector('.bcn-field-error');
-      if (msg) msg.remove();
-    }, { once: true });
-  });
 })();

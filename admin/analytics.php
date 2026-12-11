@@ -7,88 +7,57 @@ $activePage = 'analytics';
 $icons = '../assets/img/icons/';
 
 // ---------- Filters (one row, scope every number on the page) ----------
+// Analytics counts each emergency once: repeat reports joined to a main report are left out.
 $filters = history_filters($_GET);
 $filters['q'] = '';
 $filters['status'] = 'all';
 $presets = date_presets();
-$rows = filter_incidents(incident_history(), $filters);
-
-$minutes = fn(?string $a, ?string $b) => ($a && $b) ? (strtotime($b) - strtotime($a)) / 60 : null;
-$avg = fn(array $xs) => $xs ? array_sum($xs) / count($xs) : null;
-function fmt_minutes(?float $m): string
-{
-    if ($m === null) return '—';
-    if ($m < 60) return round($m) . ' min';
-    $h = intdiv((int) round($m), 60);
-    return $h . ' hr ' . ((int) round($m) % 60) . ' min';
-}
+[, $from, $to] = $presets[$filters['date']];
+$scope = array_intersect_key(filter_args($filters), array_flip(['p_from', 'p_to', 'p_type', 'p_purok_id']));
+$counts = fn(string $group) => array_column(db_rows('report_counts', ['p_group' => $group] + $scope), 'total', 'label');
 
 // ---------- Stat tiles ----------
-$total     = count($rows);
-$resolved  = array_values(array_filter($rows, fn($r) => $r['status'] === 'resolved'));
-$open      = $total - count($resolved);
-$respTimes = array_values(array_filter(array_map(fn($r) => $minutes($r['reported_at'], $r['responded_at']), $rows), fn($x) => $x !== null));
-$fixTimes  = array_values(array_filter(array_map(fn($r) => $minutes($r['reported_at'], $r['resolved_at']), $rows), fn($x) => $x !== null));
-
+$sum   = db_row('report_summary', $scope);
+$total = (int) $sum['total'];
 $tiles = [
-    ['Incidents',            (string) $total, $open . ' open · ' . count($resolved) . ' resolved'],
-    ['Avg. response time',   fmt_minutes($avg($respTimes)), 'From report to responder on the way'],
-    ['Avg. time to resolve', fmt_minutes($avg($fixTimes)), 'From report to marked resolved'],
-    ['Resolution rate',      $total ? round(count($resolved) / $total * 100) . '%' : '—', count($resolved) . ' of ' . $total . ' incidents closed'],
+    ['Incidents',            number_format($total), $sum['open'] . ' open · ' . $sum['resolved'] . ' resolved'],
+    ['Avg. response time',   fmt_minutes($sum['avg_response_min']), 'From report to responder on the way'],
+    ['Avg. time to resolve', fmt_minutes($sum['avg_resolve_min']), 'From report to marked resolved'],
+    ['Resolution rate',      $total ? round($sum['resolved'] / $total * 100) . '%' : '—', $sum['resolved'] . ' of ' . $total . ' incidents closed'],
 ];
 
 // ---------- Incidents over time (per day; per hour when the range is one day) ----------
-[, $from, $to] = $presets[$filters['date']];
-if (!$from) $from = $rows ? min(array_map(fn($r) => substr($r['reported_at'], 0, 10), $rows)) : $to;
-$overTime = [];
-if ($from === $to) {
-    for ($h = 0; $h < 24; $h++) $overTime[sprintf('%02d', $h)] = ['label' => date('g A', mktime($h, 0)), 'value' => 0];
-    foreach ($rows as $r) $overTime[substr($r['reported_at'], 11, 2)]['value']++;
+if ($from && $from === $to) {
+    $overTime = array_map(fn($h, $n) => ['label' => date('g A', mktime((int) $h, 0)), 'value' => $n], array_keys($c = $counts('hour')), $c);
     $overTimeTitle = 'Incidents per hour';
 } else {
-    for ($d = strtotime($from); $d <= strtotime($to); $d += 86400) {
-        $overTime[date('Y-m-d', $d)] = ['label' => date('M j', $d), 'value' => 0];
-    }
-    foreach ($rows as $r) {
-        $k = substr($r['reported_at'], 0, 10);
-        if (isset($overTime[$k])) $overTime[$k]['value']++;
-    }
+    $overTime = array_map(fn($d, $n) => ['label' => date('M j', strtotime($d)), 'value' => $n], array_keys($c = $counts('day')), $c);
     $overTimeTitle = 'Incidents per day';
 }
 
 // ---------- By type ----------
 $byType = [];
-foreach ($incidentTypes as $key => $t) {
-    $n = count(array_filter($rows, fn($r) => $r['type'] === $key));
-    $byType[] = ['key' => $key, 'label' => $t['label'], 'value' => $n, 'color' => "var(--type-$key)", 'icon' => $icons . "type-$key.svg"];
+foreach ($counts('type') as $key => $n) {
+    $byType[] = ['key' => $key, 'label' => $incidentTypes[$key]['label'], 'value' => $n, 'color' => "var(--type-$key)", 'icon' => $icons . "type-$key.svg"];
 }
 
 // ---------- By purok ----------
 $byPurok = [];
-foreach ($puroks as $p) $byPurok[] = ['label' => $p, 'value' => count(array_filter($rows, fn($r) => $r['purok'] === $p))];
+foreach ($counts('purok') as $name => $n) $byPurok[] = ['label' => $name, 'value' => $n];
 
 // ---------- By time of day (4-hour blocks, ordered) ----------
 $blocks = ['12 AM' => '12–4 AM', '4 AM' => '4–8 AM', '8 AM' => '8 AM–12 PM', '12 PM' => '12–4 PM', '4 PM' => '4–8 PM', '8 PM' => '8 PM–12 AM'];
-$byHour = [];
-foreach ($blocks as $short => $full) $byHour[] = ['label' => $short, 'full' => $full, 'value' => 0];
-foreach ($rows as $r) $byHour[intdiv((int) substr($r['reported_at'], 11, 2), 4)]['value']++;
+$byHour = array_map(fn($short, $full, $n) => ['label' => $short, 'full' => $full, 'value' => $n],
+    array_keys($blocks), $blocks, array_values($counts('time_block')));
 
 // ---------- Responders ----------
-$resp = [];
-foreach ($rows as $r) {
-    if (!$r['responder']) continue;
-    $resp[$r['responder']]['handled'] = ($resp[$r['responder']]['handled'] ?? 0) + 1;
-    if ($m = $minutes($r['reported_at'], $r['responded_at'])) $resp[$r['responder']]['resp'][] = $m;
-    if ($m = $minutes($r['reported_at'], $r['resolved_at']))  $resp[$r['responder']]['fix'][]  = $m;
-}
-uasort($resp, fn($a, $b) => $b['handled'] <=> $a['handled']);
+$resp = db_rows('responder_summary', $scope);
 
-$chartData = ['overTime' => array_values($overTime), 'byPurok' => $byPurok, 'byHour' => $byHour];
+$chartData = ['overTime' => $overTime, 'byPurok' => $byPurok, 'byHour' => $byHour];
 
-function analytics_url(array $f, array $o = []): string
+function analytics_url(array $f): string
 {
-    $p = array_filter(array_merge(['type' => $f['type'], 'purok' => $f['purok'], 'date' => $f['date']], $o), fn($v, $k) => !($v === 'all' || ($k === 'date' && $v === 'month')), ARRAY_FILTER_USE_BOTH);
-    return $p ? '?' . http_build_query($p) : '';
+    return filter_query(['type' => $f['type'], 'purok' => $f['purok'], 'date' => $f['date']]);
 }
 ?>
 <!doctype html>
@@ -143,8 +112,8 @@ function analytics_url(array $f, array $o = []): string
       <span class="bcn-select-label">Purok:</span>
       <select name="purok" aria-label="Purok">
         <option value="all">All puroks</option>
-        <?php foreach ($puroks as $p): ?>
-          <option value="<?= e($p) ?>"<?= $filters['purok'] === $p ? ' selected' : '' ?>><?= e($p) ?></option>
+        <?php foreach (puroks() as $id => $p): ?>
+          <option value="<?= $id ?>"<?= $filters['purok'] === $id ? ' selected' : '' ?>><?= e($p['name']) ?></option>
         <?php endforeach; ?>
       </select>
     </label>
@@ -240,12 +209,12 @@ function analytics_url(array $f, array $o = []): string
         <table class="bcn-an-table is-responders">
           <thead><tr><th>Responder</th><th class="text-end">Handled</th><th class="text-end">Response</th><th class="text-end">Resolve</th></tr></thead>
           <tbody>
-            <?php foreach ($resp as $name => $r): ?>
+            <?php foreach ($resp as $r): ?>
               <tr>
-                <td><span class="d-flex align-items-center gap-2"><span class="bcn-avatar-sm is-xs"><?= e(initials($name)) ?></span><?= e($name) ?></span></td>
+                <td><span class="d-flex align-items-center gap-2"><span class="bcn-avatar-sm is-xs"><?= e(initials($r['responder_name'])) ?></span><?= e($r['responder_name']) ?></span></td>
                 <td class="text-end"><?= $r['handled'] ?></td>
-                <td class="text-end"><?= e(fmt_minutes($avg($r['resp'] ?? []))) ?></td>
-                <td class="text-end"><?= e(fmt_minutes($avg($r['fix'] ?? []))) ?></td>
+                <td class="text-end"><?= e(fmt_minutes($r['avg_response_min'])) ?></td>
+                <td class="text-end"><?= e(fmt_minutes($r['avg_resolve_min'])) ?></td>
               </tr>
             <?php endforeach; ?>
             <?php if (!$resp): ?><tr><td colspan="4" class="text-secondary-bcn">No responses in this period.</td></tr><?php endif; ?>

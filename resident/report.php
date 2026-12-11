@@ -4,41 +4,37 @@ require __DIR__ . '/../includes/auth.php';
 $currentUser = require_resident();
 
 $activePage = 'reports';
-$reports = resident_reports();
-$report  = $reports[$_GET['id'] ?? ''] ?? null;
+// get_report with the resident's id returns the report only if they sent it
+$report = db_row('get_report', ['p_report_id' => (int) ($_GET['id'] ?? 0), 'p_user_id' => $currentUser['id']]);
 
 if (!$report) {
     http_response_code(404);
 }
 
 if ($report) {
-    $type = $incidentTypes[$report['type']]['label'];
-    $done = count($report['timeline']);
+    $type = $incidentTypes[$report['incident_type']]['label'];
+    $responder = $report['responder_name'];
 
-    // Step states: done / now (in progress) / todo
-    $steps = [];
-    foreach ($reportSteps as $i => [$label, $waiting]) {
-        if ($i < $done) {
-            [$title, $time, $text] = $report['timeline'][$i];
-            $isCurrent = $report['status'] === 'responding' && $i === $done - 1;
-            $steps[] = ['state' => $isCurrent ? 'now' : 'done', 'title' => $title, 'text' => "$time · $text"];
-        } else {
-            $steps[] = ['state' => 'todo', 'title' => $label, 'text' => $waiting];
-        }
+    // The four steps: done when its time is filled in, "now" while the responder is on the way
+    $steps = [
+        ['Report sent',          $report['created_at'],   'Your location was shared with the barangay', ''],
+        ['Responder on the way', $report['responded_at'], $responder . ($report['eta_minutes'] ? ' · arriving in about ' . $report['eta_minutes'] . ' min' : ''), 'Waiting for a responder to accept'],
+        ['Responder arrived',    $report['arrived_at'],   $responder . ' is at the scene', 'The responder marks this when they arrive'],
+        ['Resolved',             $report['resolved_at'],  $outcomes[$report['outcome']] ?? '', 'The responder closes the report when it is over'],
+    ];
+    foreach ($steps as $i => [$title, $time, $doneText, $waitText]) {
+        $isNow = $time && $report['status'] === 'responding' && empty($steps[$i + 1][1]);
+        $steps[$i] = $time
+            ? ['state' => $isNow ? 'now' : 'done', 'title' => $title, 'text' => fmt_time($time) . ($doneText ? " · $doneText" : '')]
+            : ['state' => 'todo', 'title' => $title, 'text' => $waitText];
     }
 
-    // Responder's phone number from the users list
-    $responderPhone = null;
-    if ($report['responder']) {
-        foreach (users_all() as $u) {
-            if ($u['name'] === $report['responder']['name']) { $responderPhone = $u['contact']; break; }
-        }
-    }
-
-    $place = $report['purok'] . ($report['landmark'] ? ', ' . $report['landmark'] : ', Brgy. Wawa');
-    $point = $purokPoints[$report['purok']] ?? [190, 250];
+    $pin = ['type' => $report['incident_type'], 'lat' => (float) $report['latitude'], 'lng' => (float) $report['longitude']];
+    $map = ['pins' => [$pin], 'height' => 240];
+    if ($report['gps_accuracy_m']) $map['circle'] = ['lat' => $pin['lat'], 'lng' => $pin['lng'], 'r' => (int) $report['gps_accuracy_m']];
 }
-$pageTitle = $report ? 'Report #' . $report['id'] : 'Report not found';
+
+$pageTitle = $report ? 'Report #' . $report['report_code'] : 'Report not found';
 ?>
 <!doctype html>
 <html lang="en">
@@ -60,15 +56,19 @@ $pageTitle = $report ? 'Report #' . $report['id'] : 'Report not found';
   <?php else: ?>
 
   <div class="bcn-res-title-row">
-    <span class="bcn-res-type is-lg is-<?= e($report['type']) ?>"><?= icon('type-' . $report['type'], 28) ?></span>
+    <span class="bcn-res-type is-lg is-<?= e($report['incident_type']) ?>"><?= icon('type-' . $report['incident_type'], 28) ?></span>
     <div class="d-flex flex-column gap-1 min-w-0">
       <div class="d-flex align-items-center flex-wrap gap-3">
-        <h1 class="bcn-res-h1"><?= e($type . ' · ' . $report['purok']) ?></h1>
+        <h1 class="bcn-res-h1"><?= e($type . ' · ' . $report['purok_name']) ?></h1>
         <span class="bcn-badge is-<?= e($report['status']) ?>"><span class="bcn-badge-dot"></span><span class="bcn-badge-text"><?= e($statusLabels[$report['status']]) ?></span></span>
       </div>
-      <p class="bcn-body text-secondary-bcn mb-0">Report #<?= e($report['id']) ?> · Sent <?= e(sent_label($report['sent_at'])) ?></p>
+      <p class="bcn-body text-secondary-bcn mb-0">Report #<?= e($report['report_code']) ?> · Sent <?= e(fmt_full($report['created_at'])) ?></p>
     </div>
   </div>
+
+  <?php if ($report['main_report_code']): ?>
+    <div class="bcn-auth-alert is-success">Someone else reported the same emergency first (#<?= e($report['main_report_code']) ?>). The barangay joined your report to it, so its status updates here too.</div>
+  <?php endif; ?>
 
   <div class="bcn-res-grid is-detail">
     <div class="d-flex flex-column gap-4">
@@ -93,11 +93,11 @@ $pageTitle = $report ? 'Report #' . $report['id'] : 'Report not found';
         <h2 class="bcn-h3 mb-0">What you sent</h2>
         <div class="bcn-res-note">
           <span class="bcn-caption text-secondary-bcn">Your note</span>
-          <p class="bcn-body mb-0"><?= $report['note'] !== '' ? e($report['note']) : '<span class="text-secondary-bcn">No note added</span>' ?></p>
+          <p class="bcn-body mb-0"><?= ($report['description'] ?? '') !== '' ? e($report['description']) : '<span class="text-secondary-bcn">No note added</span>' ?></p>
         </div>
         <?php if ($report['photo'] && is_file(__DIR__ . '/../uploads/incidents/' . $report['photo'])): ?>
           <a href="../uploads/incidents/<?= e($report['photo']) ?>" target="_blank" rel="noopener" class="bcn-res-photo-thumb">
-            <img src="../uploads/incidents/<?= e($report['photo']) ?>" alt="Photo you attached to report <?= e($report['id']) ?>">
+            <img src="../uploads/incidents/<?= e($report['photo']) ?>" alt="Photo you attached to report <?= e($report['report_code']) ?>">
           </a>
         <?php else: ?>
           <p class="bcn-body mb-0"><span class="text-secondary-bcn">Photo:</span> <strong>None attached</strong></p>
@@ -109,16 +109,16 @@ $pageTitle = $report ? 'Report #' . $report['id'] : 'Report not found';
       <!-- Responder -->
       <section class="bcn-card bcn-res-card">
         <h2 class="bcn-h3 mb-0">Your responder</h2>
-        <?php if ($report['responder']): ?>
+        <?php if ($responder): ?>
           <div class="bcn-res-person">
-            <span class="bcn-res-person-avatar"><?= e(initials($report['responder']['name'])) ?></span>
+            <span class="bcn-res-person-avatar"><?= e(initials($responder)) ?></span>
             <span class="d-flex flex-column">
-              <span class="bcn-body-strong"><?= e($report['responder']['name']) ?></span>
-              <span class="bcn-caption text-secondary-bcn"><?= e($report['responder']['role'] . ' · ' . $report['responder']['eta']) ?></span>
+              <span class="bcn-body-strong"><?= e($responder) ?></span>
+              <span class="bcn-caption text-secondary-bcn"><?= e($report['responder_position'] ?: 'Responder') ?></span>
             </span>
           </div>
-          <?php if ($responderPhone && $report['status'] !== 'resolved'): ?>
-            <a href="tel:<?= e($responderPhone) ?>" class="bcn-btn-outline-red w-100 gap-2"><?= icon('phone', 18) ?>Call responder</a>
+          <?php if ($report['responder_mobile'] && $report['status'] !== 'resolved'): ?>
+            <a href="tel:<?= e($report['responder_mobile']) ?>" class="bcn-btn-outline-red w-100 gap-2"><?= icon('phone', 18) ?>Call responder</a>
           <?php endif; ?>
         <?php else: ?>
           <p class="bcn-body text-secondary-bcn mb-0">No responder yet. The hall alarm keeps ringing at the barangay hall until a responder accepts your report.</p>
@@ -128,11 +128,9 @@ $pageTitle = $report ? 'Report #' . $report['id'] : 'Report not found';
       <!-- Map -->
       <section class="bcn-card bcn-res-card">
         <h2 class="bcn-h3 mb-0">Reported location</h2>
-        <?php $mapCenter = $point; $mapPins = [['type' => $report['type'], 'x' => $point[0], 'y' => $point[1]]]; $mapHeight = 240; require __DIR__ . '/../includes/resident-map.php'; ?>
-        <p class="bcn-res-address"><?= icon('map-pin-gray', 18) ?><?= e($place) ?></p>
-        <?php if (!empty($report['gps'])): ?>
-          <p class="bcn-caption text-secondary-bcn mb-0">GPS <?= e($report['gps']['lat'] . ', ' . $report['gps']['lng']) ?><?= $report['gps']['accuracy'] ? ' · ±' . (int) $report['gps']['accuracy'] . ' m' : '' ?></p>
-        <?php endif; ?>
+        <?= map_tag('bcnReportMap', $map) ?>
+        <p class="bcn-res-address"><?= icon('map-pin-gray', 18) ?><?= e($report['purok_name'] . ', Brgy. Wawa') ?></p>
+        <p class="bcn-caption text-secondary-bcn mb-0"><?= $report['gps_accuracy_m'] ? 'From GPS · accurate to about ' . (int) $report['gps_accuracy_m'] . ' m (the circle)' : 'Pin placed by you' ?></p>
       </section>
     </aside>
   </div>

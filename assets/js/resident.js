@@ -33,20 +33,31 @@
       locate();
     });
 
-    // GPS: works on http://localhost and https. Falls back to the resident's purok.
+    // Where is the emergency? Start with GPS; if GPS is off, start at home. The pin can be dragged.
+    const sosMap = document.getElementById('bcnSosMap');
     function locate() {
-      ['bcnLat', 'bcnLng', 'bcnAcc'].forEach(function (id) { document.getElementById(id).value = ''; });
-      if (!('geolocation' in navigator)) { gpsText.textContent = 'GPS off · using your purok'; return; }
+      const map = window.bcnMaps && window.bcnMaps.bcnSosMap;
+      if (!map) return;
+      const home = JSON.parse(sosMap.dataset.map).start;
+      const useHome = function () {
+        if (home) map.setPick(home[0], home[1], null);
+        gpsText.textContent = 'GPS off · drag the pin to the emergency';
+      };
+      if (!('geolocation' in navigator)) return useHome();
       gpsText.textContent = 'Finding your location…';
+      submit.disabled = true;
       navigator.geolocation.getCurrentPosition(function (pos) {
-        document.getElementById('bcnLat').value = pos.coords.latitude;
-        document.getElementById('bcnLng').value = pos.coords.longitude;
-        document.getElementById('bcnAcc').value = Math.round(pos.coords.accuracy);
-        gpsText.textContent = 'GPS on (±' + Math.round(pos.coords.accuracy) + ' m)';
+        map.setPick(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+        gpsText.textContent = 'GPS on (±' + Math.round(pos.coords.accuracy) + ' m) · drag the pin if needed';
+        submit.disabled = false;
       }, function () {
-        gpsText.textContent = 'GPS off · using your purok';
+        useHome();
+        submit.disabled = false;
       }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
     }
+    sosMap.addEventListener('bcn:pick', function (ev) {
+      if (ev.detail.accuracy === null) gpsText.textContent = 'Pin placed by you';
+    });
 
     photo.addEventListener('change', function () {
       const file = photo.files[0];
@@ -76,6 +87,9 @@
       document.querySelectorAll('.bcn-res-notif.is-unread').forEach(function (n) { n.classList.remove('is-unread'); });
       document.querySelectorAll('.bcn-res-unread, #bcnBellDot, #bcnUnreadCount').forEach(function (n) { n.remove(); });
       markRead.disabled = true;
+      const body = new FormData();
+      body.append('csrf', markRead.dataset.csrf);
+      fetch(markRead.dataset.url, { method: 'POST', body: body, credentials: 'same-origin' });
     });
   }
 })();
@@ -83,22 +97,6 @@
 /* Profile page */
 (function () {
   'use strict';
-
-  // Notification switches save straight away. Turning on browser notifications asks for permission first.
-  const prefs = document.getElementById('bcnPrefsForm');
-  if (prefs) {
-    prefs.addEventListener('change', function (event) {
-      const box = event.target;
-      if (box.name === 'browser' && box.checked && 'Notification' in window && Notification.permission !== 'granted') {
-        Notification.requestPermission().then(function (result) {
-          if (result !== 'granted') box.checked = false;
-          prefs.submit();
-        });
-        return;
-      }
-      prefs.submit();
-    });
-  }
 
   // Re-open the password dialog when the server sent back errors
   if (document.body.hasAttribute('data-open-password') && window.bootstrap) {

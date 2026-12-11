@@ -1,0 +1,97 @@
+<?php
+/**
+ * BEACON — incident history (sample data + filtering).
+ * Replace incident_history() with a SELECT from the incidents table later;
+ * filter_incidents() maps directly onto WHERE clauses.
+ */
+
+require_once __DIR__ . '/data.php';
+
+$puroks = ['Purok 1', 'Purok 2', 'Purok 3', 'Purok 4', 'Purok 5', 'Purok 6'];
+
+function incident_history(): array
+{
+    // Rows shown in the Figma design (newest first)
+    $rows = [
+        ['BCN-0142', 'fire',     'Purok 3', 'Juan Dela Cruz', '2026-12-09 16:32', null,          null,               'received'],
+        ['BCN-0141', 'medical',  'Purok 5', 'Ana Villanueva', '2026-12-09 16:30', null,          null,               'received'],
+        ['BCN-0140', 'crime',    'Purok 1', 'Jose Mercado',   '2026-12-09 16:21', 'Pedro Reyes', null,               'responding'],
+        ['BCN-0139', 'disaster', 'Purok 6', 'Ramon Garcia',   '2026-12-09 14:10', 'Rico Valdez', '2026-12-09 14:58', 'resolved'],
+        ['BCN-0138', 'medical',  'Purok 2', 'Carmela Aquino', '2026-12-09 11:42', 'Pedro Reyes', '2026-12-09 12:05', 'resolved'],
+        ['BCN-0137', 'fire',     'Purok 4', 'Rosa Mendoza',   '2026-12-08 19:15', 'Rico Valdez', '2026-12-08 20:02', 'resolved'],
+        ['BCN-0136', 'crime',    'Purok 3', 'Elena Ramos',    '2026-12-08 10:03', 'Pedro Reyes', '2026-12-08 10:40', 'resolved'],
+        ['BCN-0135', 'medical',  'Purok 1', 'Lito Castillo',  '2026-12-07 21:55', 'Rico Valdez', '2026-12-07 22:12', 'resolved'],
+        ['BCN-0134', 'disaster', 'Purok 5', 'Nena Flores',    '2026-12-07 15:20', 'Pedro Reyes', '2026-12-07 17:45', 'resolved'],
+    ];
+
+    // Older sample rows so pagination has something to page through (38 total)
+    $reporters  = ['Mario Santos', 'Liza Reyes', 'Ben Aquino', 'Grace Tolentino', 'Arnel Bautista', 'Joy Mendoza', 'Ramil Cruz', 'Cora Villanueva', 'Dante Ramos', 'Lorna Garcia'];
+    $responders = ['Pedro Reyes', 'Rico Valdez', 'Allan Dizon', 'Mark Salazar'];
+    $types      = ['medical', 'fire', 'crime', 'medical', 'disaster', 'crime'];
+    $time       = strtotime('2026-12-07 11:40');
+    for ($n = 133; $n >= 105; $n--) {
+        $i        = 133 - $n;
+        $time    -= (2 + ($i * 7) % 5) * 3600 + ($i * 13 % 60) * 60;
+        $reported = date('Y-m-d H:i', $time);
+        $resolved = date('Y-m-d H:i', $time + (15 + ($i * 11) % 50) * 60);
+        $rows[]   = [sprintf('BCN-%04d', $n), $types[$i % 6], 'Purok ' . (1 + ($i * 5) % 6), $reporters[$i % 10], $reported, $responders[$i % 4], $resolved, 'resolved'];
+    }
+
+    return array_map(fn($r) => [
+        'id' => $r[0], 'type' => $r[1], 'purok' => $r[2], 'reporter' => $r[3],
+        'reported_at' => $r[4], 'responder' => $r[5], 'resolved_at' => $r[6], 'status' => $r[7],
+    ], $rows);
+}
+
+/** Date-range presets: key => [label, from (Y-m-d) or null, to (Y-m-d)] */
+function date_presets(): array
+{
+    $today = date('Y-m-d');
+    $range = fn($from) => date('M j', strtotime($from)) . ' – ' . date('M j, Y', strtotime($today));
+    $monthStart = date('Y-m-01');
+    $weekStart  = date('Y-m-d', strtotime('-6 days'));
+    return [
+        'month' => [$range($monthStart), $monthStart, $today],
+        'week'  => [$range($weekStart), $weekStart, $today],
+        'today' => [date('M j, Y'), $today, $today],
+        'all'   => ['All time', null, $today],
+    ];
+}
+
+/** Read and sanitise the filter values from a request array ($_GET). */
+function history_filters(array $src): array
+{
+    global $incidentTypes, $statusLabels, $puroks;
+    $q = trim((string) ($src['q'] ?? $src['id'] ?? ''));
+    $f = [
+        'q'      => mb_substr($q, 0, 60),
+        'type'   => array_key_exists($src['type'] ?? '', $incidentTypes) ? $src['type'] : 'all',
+        'status' => array_key_exists($src['status'] ?? '', $statusLabels) ? $src['status'] : 'all',
+        'purok'  => in_array($src['purok'] ?? '', $puroks, true) ? $src['purok'] : 'all',
+        'date'   => array_key_exists($src['date'] ?? '', date_presets()) ? $src['date'] : 'month',
+    ];
+    return $f;
+}
+
+function filter_incidents(array $rows, array $f): array
+{
+    [, $from, $to] = date_presets()[$f['date']];
+    $needle = strtolower(ltrim($f['q'], '#'));
+
+    return array_values(array_filter($rows, function ($r) use ($f, $from, $to, $needle) {
+        if ($f['type'] !== 'all' && $r['type'] !== $f['type']) return false;
+        if ($f['status'] !== 'all' && $r['status'] !== $f['status']) return false;
+        if ($f['purok'] !== 'all' && $r['purok'] !== $f['purok']) return false;
+        $day = substr($r['reported_at'], 0, 10);
+        if ($from && $day < $from) return false;
+        if ($day > $to) return false;
+        if ($needle !== '') {
+            $hay = strtolower(implode(' ', [$r['id'], $r['reporter'], $r['purok'], $r['responder'] ?? '']));
+            if (!str_contains($hay, $needle)) return false;
+        }
+        return true;
+    }));
+}
+
+function fmt_reported(string $dt): string { return date('M j, g:i A', strtotime($dt)); }
+function fmt_resolved(?string $dt): string { return $dt ? date('g:i A', strtotime($dt)) : '—'; }

@@ -1,12 +1,11 @@
 <?php
-require __DIR__ . '/../includes/users-data.php';
+require __DIR__ . '/../includes/auth.php';
 
 $activePage = 'users';
 $icons = '../assets/img/icons/';
 
-// Users & Roles is admin-only. Until login exists, act as the system admin.
-// TODO: read the signed-in user from the session and redirect non-admins.
-$currentUser = ['id' => 1, 'name' => 'Liza Bautista', 'role' => 'System Admin', 'initials' => 'LB'];
+// Users & Roles is admin-only
+$currentUser = require_admin();
 
 // ---------- Actions (POST → redirect → GET) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

@@ -1,6 +1,8 @@
 <?php
 // CSV export of Incident History, using the same filters as the table.
 require __DIR__ . '/../includes/history-data.php';
+require __DIR__ . '/../includes/auth.php';
+require_login();
 
 $filters = history_filters($_GET);
 $rows    = filter_incidents(incident_history(), $filters);

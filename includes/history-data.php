@@ -40,6 +40,8 @@ function incident_history(): array
     return array_map(fn($r) => [
         'id' => $r[0], 'type' => $r[1], 'purok' => $r[2], 'reporter' => $r[3],
         'reported_at' => $r[4], 'responder' => $r[5], 'resolved_at' => $r[6], 'status' => $r[7],
+        // when a responder accepted it (sample: 2–9 minutes after the report)
+        'responded_at' => $r[5] ? date('Y-m-d H:i', strtotime($r[4]) + (2 + crc32($r[0]) % 8) * 60) : null,
     ], $rows);
 }
 

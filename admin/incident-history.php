@@ -1,5 +1,7 @@
 <?php
 require __DIR__ . '/../includes/history-data.php';
+require __DIR__ . '/../includes/auth.php';
+$currentUser = require_login();
 
 $activePage = 'history';
 $icons = '../assets/img/icons/';

@@ -1,5 +1,7 @@
 <?php
 require __DIR__ . '/../includes/data.php';
+require __DIR__ . '/../includes/auth.php';
+$currentUser = require_login();
 
 $activePage = 'dashboard';
 $icons = '../assets/img/icons/';

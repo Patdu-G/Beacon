@@ -56,4 +56,7 @@ $latestAlert = [
     'detail'     => 'Reported by Juan Dela Cruz · 1 min ago · SMS sent to 6 officials and 48 nearby residents',
 ];
 
-$hallAlarmRinging = true;
+// Hall alarm: keeps ringing while any incident is still "received" (no responder yet).
+// Only a responder accepting the incident (status → responding) stops it; admins can't silence it.
+$waitingForResponder = array_values(array_filter($incidents, fn($i) => $i['status'] === 'received'));
+$hallAlarmRinging = count($waitingForResponder) > 0;

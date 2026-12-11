@@ -5,9 +5,9 @@ $icons  = 'assets/img/icons/';
 $puroks = ['Purok 1', 'Purok 2', 'Purok 3', 'Purok 4', 'Purok 5', 'Purok 6'];
 $genders = ['Male', 'Female', 'Prefer not to say'];
 
-// Already signed in → straight to the dashboard
+// Already signed in → straight to their home page (dashboard for staff, resident home for residents)
 if (current_user() && $_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: admin/dashboard.php');
+    header('Location: ' . home_for(current_user()));
     exit;
 }
 
@@ -22,7 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $email = trim($_POST['email'] ?? '');
         [$user, $error] = attempt_login($email, (string) ($_POST['password'] ?? ''));
         if ($user) {
-            header('Location: admin/dashboard.php');
+            header('Location: ' . home_for(current_user()));
             exit;
         }
         $flash['errors']['form'] = $error;

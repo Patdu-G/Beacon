@@ -41,9 +41,10 @@ $selectedId = $latestAlert['incidentId'];
       <img src="<?= $icons ?>search.svg" width="18" height="18" alt="">
       <input type="search" id="bcnSearch" placeholder="Search incidents, residents…" aria-label="Search incidents and residents">
     </label>
-    <div class="bcn-alarm-chip<?= $hallAlarmRinging ? '' : ' is-silenced' ?>" id="bcnAlarmChip">
+    <div class="bcn-alarm-chip<?= $hallAlarmRinging ? '' : ' is-silenced' ?>" id="bcnAlarmChip"
+         title="<?= $hallAlarmRinging ? 'Rings until a responder accepts the incident' : 'Every incident has a responder' ?>">
       <span class="bcn-dot-10"></span>
-      <span id="bcnAlarmText"><?= $hallAlarmRinging ? 'Hall alarm ringing' : 'Hall alarm silenced' ?></span>
+      <span id="bcnAlarmText"><?= $hallAlarmRinging ? 'Hall alarm ringing' : 'Hall alarm off' ?></span>
     </div>
     <button class="bcn-icon-btn" type="button" aria-label="Notifications">
       <img src="<?= $icons ?>bell.svg" width="20" height="20" alt="">
@@ -59,10 +60,13 @@ $selectedId = $latestAlert['incidentId'];
       <p class="bcn-h3 text-white mb-0"><?= e($latestAlert['title']) ?></p>
       <p class="bcn-body mb-0" style="color: var(--brand-gold-soft)"><?= e($latestAlert['detail']) ?></p>
     </div>
-    <button type="button" class="bcn-btn-outline" id="bcnSilenceBtn"<?= $hallAlarmRinging ? '' : ' disabled' ?>>
-      <img src="<?= $icons ?>volume-off.svg" width="18" height="18" alt="">
-      <span>Silence alarm</span>
-    </button>
+    <?php if ($hallAlarmRinging): ?>
+      <!-- No silence button: the alarm stops only when a responder accepts the incident -->
+      <div class="bcn-alert-status" title="The hall alarm stops when a responder accepts the incident">
+        <span class="bcn-dot-10"></span>
+        Waiting for a responder
+      </div>
+    <?php endif; ?>
     <a href="incident-history.php?id=<?= e($latestAlert['incidentId']) ?>" class="bcn-btn-gold" data-incident="<?= e($latestAlert['incidentId']) ?>" id="bcnViewIncident">View incident</a>
   </section>
 

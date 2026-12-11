@@ -11,7 +11,6 @@ $navGroups = [
         ['key' => 'dashboard', 'label' => 'Live Dashboard',   'href' => 'dashboard.php',        'icon' => 'nav-dashboard'],
         ['key' => 'history',   'label' => 'Incident History', 'href' => 'incident-history.php', 'icon' => 'nav-clock'],
         ['key' => 'analytics', 'label' => 'Analytics',        'href' => 'analytics.php',        'icon' => 'nav-reports', 'tag' => 'Optional'],
-        ['key' => 'reports',   'label' => 'Export Reports',   'href' => 'export-reports.php',   'icon' => 'nav-check',   'tag' => 'Optional'],
     ],
     'ADMINISTRATION' => [
         ['key' => 'users',     'label' => 'Users & Roles',    'href' => 'users.php',            'icon' => 'nav-users',   'tag' => 'Admin'],

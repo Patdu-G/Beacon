@@ -66,17 +66,8 @@
     empty.classList.toggle('d-none', shown > 0);
   });
 
-  // ---- Silence the barangay hall alarm ----
-  // TODO: POST to the backend (e.g. ../api/alarm.php) once it exists.
-  const silenceBtn = document.getElementById('bcnSilenceBtn');
-  const chip = document.getElementById('bcnAlarmChip');
-  const chipText = document.getElementById('bcnAlarmText');
-  silenceBtn.addEventListener('click', () => {
-    chip.classList.add('is-silenced');
-    chipText.textContent = 'Hall alarm silenced';
-    silenceBtn.disabled = true;
-    silenceBtn.querySelector('span').textContent = 'Alarm silenced';
-  });
+  // The hall alarm has no control here: it keeps ringing until a responder
+  // accepts the incident (status → responding), which the server reflects on reload.
 
   // ---- Live clock (Asia/Manila) ----
   const clock = document.getElementById('bcnClock');

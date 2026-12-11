@@ -59,9 +59,10 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
     </div>
     <div class="dropdown">
       <button type="button" class="bcn-btn-outline-red" data-bs-toggle="dropdown" aria-expanded="false">Export report (PDF/CSV)</button>
+      <?php $qs = substr(history_url($filters), strlen('incident-history.php')); ?>
       <ul class="dropdown-menu dropdown-menu-end bcn-dropdown">
-        <li><a class="dropdown-item" href="export-incidents.php<?= e(substr(history_url($filters), strlen('incident-history.php'))) ?>">Download CSV</a></li>
-        <li><button type="button" class="dropdown-item" onclick="window.print()">Print / save as PDF</button></li>
+        <li><a class="dropdown-item" href="incident-report.php?all=1<?= e($qs ? '&' . ltrim($qs, '?') : '') ?>&print=1" target="_blank">Print all reports (PDF) · <?= $total ?></a></li>
+        <li><a class="dropdown-item" href="export-incidents.php<?= e($qs) ?>">Download CSV</a></li>
       </ul>
     </div>
   </header>
@@ -123,19 +124,19 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
     <div class="bcn-table-scroll">
       <table class="bcn-table">
         <colgroup>
-          <col style="width:120px"><col style="width:120px"><col style="width:110px"><col style="width:160px">
-          <col style="width:160px"><col style="width:140px"><col style="width:100px"><col>
+          <col style="width:112px"><col style="width:115px"><col style="width:100px"><col style="width:150px">
+          <col style="width:150px"><col style="width:125px"><col style="width:95px"><col style="width:133px"><col>
         </colgroup>
         <thead>
           <tr>
             <th>ID</th><th>TYPE</th><th>LOCATION</th><th>REPORTED BY</th>
-            <th>DATE REPORTED</th><th>RESPONDER</th><th>RESOLVED</th><th>STATUS</th>
+            <th>DATE REPORTED</th><th>RESPONDER</th><th>RESOLVED</th><th>STATUS</th><th><span class="visually-hidden">Report</span></th>
           </tr>
         </thead>
         <tbody>
           <?php foreach ($visible as $r): ?>
-            <tr<?= $highlight === $r['id'] ? ' class="is-highlight"' : '' ?>>
-              <td class="bcn-id">#<?= e($r['id']) ?></td>
+            <tr class="bcn-row-link<?= $highlight === $r['id'] ? ' is-highlight' : '' ?>" data-href="incident-report.php?id=<?= e($r['id']) ?>">
+              <td class="bcn-id"><a href="incident-report.php?id=<?= e($r['id']) ?>">#<?= e($r['id']) ?></a></td>
               <td><span class="d-inline-flex align-items-center gap-2"><img src="<?= $icons ?>type-<?= $r['type'] ?>.svg" width="18" height="18" alt=""><?= e($incidentTypes[$r['type']]['label']) ?></span></td>
               <td><?= e($r['purok']) ?></td>
               <td><?= e($r['reporter']) ?></td>
@@ -143,10 +144,15 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
               <td><?= e($r['responder'] ?? '—') ?></td>
               <td><?= e(fmt_resolved($r['resolved_at'])) ?></td>
               <td><span class="bcn-badge is-<?= $r['status'] ?>"><span class="bcn-badge-dot"></span><span class="bcn-badge-text"><?= $statusLabels[$r['status']] ?></span></span></td>
+              <td class="text-end">
+                <a class="bcn-row-download" href="incident-report.php?id=<?= e($r['id']) ?>&amp;print=1" target="_blank" title="Download report #<?= e($r['id']) ?> as PDF">
+                  <img src="<?= $icons ?>download-red.svg" width="16" height="16" alt="">Download
+                </a>
+              </td>
             </tr>
           <?php endforeach; ?>
           <?php if (!$visible): ?>
-            <tr><td colspan="8" class="text-center text-secondary-bcn py-5">No incidents match these filters.</td></tr>
+            <tr><td colspan="9" class="text-center text-secondary-bcn py-5">No incidents match these filters.</td></tr>
           <?php endif; ?>
         </tbody>
       </table>
@@ -184,6 +190,13 @@ $highlight = strtoupper(ltrim((string) ($_GET['id'] ?? ''), '#'));
     q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => form.submit(), 500); });
     // keep the cursor in the search box after reload
     if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+
+    // Whole row opens the incident report (links/buttons inside keep their own behavior)
+    document.querySelectorAll('tr[data-href]').forEach(tr => tr.addEventListener('click', ev => {
+      if (ev.target.closest('a, button')) return;
+      if (ev.ctrlKey || ev.metaKey) window.open(tr.dataset.href, '_blank');
+      else location.href = tr.dataset.href;
+    }));
   })();
 </script>
 </body>

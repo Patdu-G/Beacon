@@ -891,6 +891,14 @@ BEGIN
     ELSE
         PERFORM require_role(p_actor_id, 'admin');
     END IF;
+    -- At most 2 admins at a time. The lock makes two promotions at the same
+    -- moment wait for each other, so both cannot slip past the count.
+    IF p_role = 'admin' THEN
+        PERFORM pg_advisory_xact_lock(hashtext('beacon_admin_limit'));
+        IF (SELECT count(*) FROM users WHERE role = 'admin') >= 2 THEN
+            RAISE EXCEPTION 'There can be at most 2 admins. Remove access from an admin first.';
+        END IF;
+    END IF;
     PERFORM check_person(p_first_name, p_last_name, p_birth_date, p_home_latitude, p_home_longitude);
     IF p_house_no IS NULL OR p_house_no NOT BETWEEN 1 AND 999 THEN
         RAISE EXCEPTION 'Enter the house number using numbers only, up to 3 digits.';
@@ -1020,6 +1028,15 @@ BEGIN
     END IF;
     IF v_user.role = p_role THEN
         RETURN;
+    END IF;
+
+    -- At most 2 admins at a time. The lock makes two promotions at the same
+    -- moment wait for each other, so both cannot slip past the count.
+    IF p_role = 'admin' THEN
+        PERFORM pg_advisory_xact_lock(hashtext('beacon_admin_limit'));
+        IF (SELECT count(*) FROM users WHERE role = 'admin') >= 2 THEN
+            RAISE EXCEPTION 'There can be at most 2 admins. Remove access from an admin first.';
+        END IF;
     END IF;
     IF p_role = 'resident' AND v_user.home_latitude IS NULL THEN
         RAISE EXCEPTION '% has no home pin, so they cannot be a resident. Edit their details first.',

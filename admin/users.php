@@ -30,6 +30,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$id) throw new UserError('Choose a resident from the list.');
             $who = db_row('get_user', ['p_user_id' => $id]);
             if (!$who) throw new UserError('No user has ID ' . $id . '.');
+            // At most 2 admins (the database checks this too)
+            if ($_POST['role'] === 'admin' && (int) db_row('count_users')['admins'] >= 2) {
+                throw new UserError('There can be at most 2 admins. Remove access from an admin first.');
+            }
             if ($_POST['role'] !== 'resident' && $who['role'] !== 'resident') {
                 throw new UserError($who['full_name'] . ' is already ' . $roles[$who['role']] . '. Remove their access first to give them a different role.');
             }

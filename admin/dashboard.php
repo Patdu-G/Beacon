@@ -8,6 +8,8 @@ $today = date('l, F j, Y · g:i A');
 
 $c    = db_row('get_dashboard_counts');
 $live = db_rows('get_live_reports');
+// Live incidents shows only open reports; resolved ones are in Incident History
+$open = array_values(array_filter($live, fn($r) => $r['status'] !== 'resolved'));
 
 $newest = current(array_filter($live, fn($r) => $r['status'] === 'received' && !$r['main_report_id'])) ?: null;
 $hallAlarmRinging = $c['received'] > 0;
@@ -127,7 +129,7 @@ $selectedId = $newest['report_id'] ?? ($pins[0]['id'] ?? null);
       </div>
 
       <div class="bcn-feed-list" id="bcnFeed">
-        <?php foreach ($live as $r):
+        <?php foreach ($open as $r):
             $type = $incidentTypes[$r['incident_type']]; ?>
           <a href="incident-report.php?id=<?= $r['report_id'] ?>"
              class="bcn-feed-item<?= $r['report_id'] === $selectedId ? ' is-active' : '' ?>"
@@ -146,7 +148,6 @@ $selectedId = $newest['report_id'] ?? ($pins[0]['id'] ?? null);
             </span>
           </a>
         <?php endforeach; ?>
-        <?php if (!$live): ?><p class="bcn-feed-empty bcn-caption text-secondary-bcn">No reports today. All quiet.</p><?php endif; ?>
       </div>
 
       <a href="incident-history.php" class="bcn-feed-footer">View all in Incident History →</a>

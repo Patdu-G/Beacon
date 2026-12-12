@@ -26,33 +26,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db_call('reject_user', ['p_admin_id' => $adminId, 'p_user_id' => $id]);
             $flash = ['secondary', "$name’s account was rejected and removed."];
         } elseif ($action === 'role' && isset($roles[$_POST['role'] ?? ''])) {
+            // Assign role (official / responder / admin) or Remove access (back to resident)
+            if (!$id) throw new UserError('Choose a resident from the list.');
+            $who = db_row('get_user', ['p_user_id' => $id]);
+            if (!$who) throw new UserError('No user has ID ' . $id . '.');
+            if ($_POST['role'] !== 'resident' && $who['role'] !== 'resident') {
+                throw new UserError($who['full_name'] . ' is already ' . $roles[$who['role']] . '. Remove their access first to give them a different role.');
+            }
             db_call('set_user_role', ['p_admin_id' => $adminId, 'p_user_id' => $id, 'p_role' => $_POST['role']]);
-            $flash = ['success', "$name is now " . $roles[$_POST['role']] . '. The change was logged.'];
-        } elseif ($action === 'save') {
-            // Add a staff account, or edit anyone's details
+            $flash = $_POST['role'] === 'resident'
+                ? ['success', $who['full_name'] . '’s access was removed. They are a resident again. The change was logged.']
+                : ['success', $who['full_name'] . ' is now ' . $roles[$_POST['role']] . '. The change was logged.'];
+        } elseif ($action === 'save' && $id) {
+            // Edit anyone's details (new accounts always sign up as residents)
             [$val, $e] = read_person_form($_POST);
             $val += ['id' => $id, 'position' => trim($_POST['position'] ?? ''),
                      'email' => strtolower(trim($_POST['email'] ?? '')), 'role' => $_POST['role'] ?? ''];
-            if (!$id) {
-                $pw = (string) ($_POST['password'] ?? '');
-                if (!filter_var($val['email'], FILTER_VALIDATE_EMAIL)) $e['email'] = 'Enter a valid email address.';
-                if ($problem = password_problem($pw)) $e['password'] = $problem;
-                if (!in_array($val['role'], ['official', 'responder', 'admin'], true)) $e['role'] = 'Choose a role.';
-            }
             if ($e) {
                 $_SESSION['bcn_user_form'] = ['val' => $val, 'errors' => $e];
                 throw new UserError('Please fix the highlighted fields.');
             }
-            if ($id) {
-                db_call('update_user', ['p_actor_id' => $adminId, 'p_user_id' => $id] + person_args($val) + ['p_position' => $val['position']]);
-                $flash = ['success', 'Saved changes to ' . $val['first_name'] . ' ' . $val['last_name'] . '.'];
-            } else {
-                db_call('create_user', ['p_actor_id' => $adminId] + person_args($val) + [
-                    'p_email' => $val['email'], 'p_password_hash' => password_hash($pw, PASSWORD_DEFAULT),
-                    'p_role' => $val['role'], 'p_position' => $val['position'],
-                ]);
-                $flash = ['success', $val['first_name'] . ' ' . $val['last_name'] . ' was added as ' . $roles[$val['role']] . '. Give them their email and temporary password.'];
-            }
+            db_call('update_user', ['p_actor_id' => $adminId, 'p_user_id' => $id] + person_args($val) + ['p_position' => $val['position']]);
+            $flash = ['success', 'Saved changes to ' . $val['first_name'] . ' ' . $val['last_name'] . '.'];
         }
     } catch (UserError $ex) {
         $flash = ['danger', $ex->getMessage()];
@@ -84,6 +79,10 @@ $total   = (int) $tabs[$tab][1];
 $pages   = max(1, (int) ceil($total / $perPage));
 $page    = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
 $visible = db_rows('search_users', ['p_tab' => $tab, 'p_limit' => $perPage, 'p_offset' => ($page - 1) * $perPage]);
+
+// Residents who can be given a role (Assign role picker)
+$residentList = db_rows('search_users', ['p_tab' => 'resident', 'p_limit' => 5000, 'p_offset' => 0]);
+$staffRoles = ['official' => 'Barangay official', 'responder' => 'Responder', 'admin' => 'Admin'];
 
 $roleChip = [
     'admin'     => 'is-admin',
@@ -118,7 +117,7 @@ $roleChip = [
       <h1 class="bcn-h1">Users &amp; Roles</h1>
       <p class="bcn-body text-secondary-bcn mb-0">Verify new residents and control who can access the dashboard. Only admins can change roles.</p>
     </div>
-    <button type="button" class="bcn-btn-red" data-bs-toggle="modal" data-bs-target="#bcnUserModal" data-mode="add">+ Add official / responder</button>
+    <button type="button" class="bcn-btn-red" data-bs-toggle="modal" data-bs-target="#bcnRoleModal">+ Add official / responder</button>
   </header>
 
   <?php if ($flash): ?>
@@ -148,13 +147,13 @@ $roleChip = [
     <div class="bcn-table-scroll">
       <table class="bcn-table bcn-table-users">
         <colgroup>
-          <col style="width:240px"><col style="width:130px"><col style="width:130px"><col style="width:180px">
-          <col style="width:170px"><col style="width:100px"><col>
+          <col style="width:22%"><col style="width:12%"><col style="width:10%"><col style="width:9%">
+          <col style="width:14%"><col style="width:10%"><col style="width:11%"><col style="width:12%">
         </colgroup>
         <thead>
           <tr>
-            <th>NAME</th><th>CONTACT NUMBER</th><th>ROLE</th><th>POSITION / PUROK</th>
-            <th>ACCOUNT</th><th>LAST ACTIVE</th><th class="text-end">ACTION</th>
+            <th>NAME</th><th>CONTACT NUMBER</th><th>ROLE</th><th>POSITION</th>
+            <th>ACCOUNT</th><th>LAST ACTIVE</th><th>ACCESS</th><th>ACTION</th>
           </tr>
         </thead>
         <tbody>
@@ -163,35 +162,15 @@ $roleChip = [
               <td>
                 <span class="d-flex align-items-center gap-10">
                   <span class="bcn-avatar-sm"><?= e(initials($u['full_name'])) ?></span>
-                  <span class="d-flex flex-column">
-                    <span class="bcn-body-strong"><?= e($u['full_name']) ?></span>
-                    <span class="bcn-caption text-secondary-bcn"><?= e($u['email']) ?></span>
+                  <span class="d-flex flex-column" style="min-width:0">
+                    <span class="bcn-body-strong text-truncate"><?= e($u['full_name']) ?></span>
+                    <span class="bcn-caption text-secondary-bcn text-truncate" title="<?= e($u['email']) ?>"><?= e($u['email']) ?></span>
                   </span>
                 </span>
               </td>
               <td><?= e(format_mobile($u['mobile_no'])) ?></td>
-              <td>
-                <div class="dropdown">
-                  <button type="button" class="bcn-role <?= $roleChip[$u['role']] ?>" data-bs-toggle="dropdown" aria-expanded="false"<?= $isSelf ? ' disabled title="You can’t change your own role"' : '' ?>>
-                    <?= e($roles[$u['role']]) ?>
-                    <img src="<?= $icons ?>chevron-down-<?= $u['role'] === 'resident' ? 'slate' : 'white' ?>.svg" width="14" height="14" alt="">
-                  </button>
-                  <ul class="dropdown-menu bcn-dropdown">
-                    <li><h6 class="dropdown-header">Change role</h6></li>
-                    <?php foreach ($roles as $rKey => $rLabel): ?>
-                      <li>
-                        <form method="post" action="<?= e($here) ?>">
-                          <?= $hidden ?>
-                          <input type="hidden" name="action" value="role">
-                          <input type="hidden" name="role" value="<?= $rKey ?>">
-                          <button type="submit" class="dropdown-item<?= $rKey === $u['role'] ? ' active' : '' ?>"><?= e($rLabel) ?></button>
-                        </form>
-                      </li>
-                    <?php endforeach; ?>
-                  </ul>
-                </div>
-              </td>
-              <td><?= e($u['role'] === 'resident' ? $u['purok_name'] : ($u['position'] ?? '—')) ?></td>
+              <td><span class="bcn-role <?= $roleChip[$u['role']] ?>"><?= e($roles[$u['role']]) ?></span></td>
+              <td><?= e($u['position'] ?: '—') ?></td>
               <td>
                 <span class="d-inline-flex align-items-center gap-6">
                   <span class="bcn-dot-8 <?= $u['account_status'] === 'pending' ? 'is-pending' : '' ?>"></span>
@@ -199,7 +178,16 @@ $roleChip = [
                 </span>
               </td>
               <td><?= e($u['last_active_at'] ? time_ago($u['last_active_at']) : 'Never') ?></td>
-              <td class="text-end">
+              <td>
+                  <?php if ($u['role'] !== 'resident' && !$isSelf): ?>
+                    <form method="post" action="<?= e($here) ?>">
+                      <?= $hidden ?>
+                      <input type="hidden" name="role" value="resident">
+                      <button type="submit" name="action" value="role" class="bcn-link-muted" data-confirm="Remove <?= e($u['full_name']) ?>’s <?= e($roles[$u['role']]) ?> access? They will become a resident again.">Remove access</button>
+                    </form>
+                  <?php endif; ?>
+              </td>
+              <td>
                 <?php if ($u['account_status'] === 'pending'): ?>
                   <form method="post" action="<?= e($here) ?>" class="d-inline-flex align-items-center gap-10">
                     <?= $hidden ?>
@@ -216,7 +204,7 @@ $roleChip = [
             </tr>
           <?php endforeach; ?>
           <?php if (!$visible): ?>
-            <tr><td colspan="7" class="text-center text-secondary-bcn py-5">No users in this list.</td></tr>
+            <tr><td colspan="8" class="text-center text-secondary-bcn py-5">No users in this list.</td></tr>
           <?php endif; ?>
         </tbody>
       </table>
@@ -240,7 +228,7 @@ $roleChip = [
   </section>
 </main>
 
-<!-- Add / edit user. Adding creates official, responder or admin accounts (residents sign up themselves). -->
+<!-- Edit a user's details. Everyone signs up as a resident; roles are given with "+ Add official / responder". -->
 <?php
   $val    = $form['val'] ?? [];
   $errors = $form['errors'] ?? [];
@@ -255,7 +243,7 @@ $roleChip = [
       <input type="hidden" name="action" value="save">
       <input type="hidden" name="id" value="<?= e($val['id'] ?? '') ?>">
       <div class="modal-header border-0 pb-0">
-        <h2 class="bcn-h3 mb-0" id="bcnUserModalTitle"><?= $editing ? 'Edit user' : 'Add official / responder' ?></h2>
+        <h2 class="bcn-h3 mb-0" id="bcnUserModalTitle">Edit user</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body d-flex flex-column gap-3">
@@ -264,34 +252,63 @@ $roleChip = [
         <div class="bcn-auth-row">
           <div class="bcn-field">
             <label class="bcn-field-label" for="uEmail">Email (used to log in)</label>
-            <div class="bcn-box<?= $inv('email') ?>"><input type="email" id="uEmail" name="email" value="<?= e($val['email'] ?? '') ?>" autocomplete="off"<?= $editing ? ' readonly' : '' ?>></div>
+            <div class="bcn-box<?= $inv('email') ?>"><input type="email" id="uEmail" name="email" value="<?= e($val['email'] ?? '') ?>" autocomplete="off" readonly></div>
             <?= $err('email') ?>
-          </div>
-          <div class="bcn-field" data-new-only<?= $editing ? ' hidden' : '' ?>>
-            <label class="bcn-field-label" for="uPassword">Temporary password</label>
-            <div class="bcn-box<?= $inv('password') ?>"><input type="text" id="uPassword" name="password" maxlength="12" autocomplete="off" placeholder="8–12 letters, numbers, symbol"></div>
-            <?= $err('password') ?>
           </div>
         </div>
 
         <div class="bcn-auth-row">
-          <div class="bcn-field" data-new-only<?= $editing ? ' hidden' : '' ?>>
-            <label class="bcn-field-label" for="uRole">Role</label>
-            <div class="bcn-box is-select<?= $inv('role') ?>"><select id="uRole" name="role">
-              <?php foreach (['official', 'responder', 'admin'] as $r): ?><option value="<?= $r ?>"<?= ($val['role'] ?? '') === $r ? ' selected' : '' ?>><?= $roles[$r] ?></option><?php endforeach; ?>
-            </select></div>
-            <?= $err('role') ?>
-          </div>
           <div class="bcn-field">
             <label class="bcn-field-label" for="uPosition">Position <span class="bcn-opt">(staff only)</span></label>
             <div class="bcn-box"><input id="uPosition" name="position" value="<?= e($val['position'] ?? '') ?>" maxlength="100" placeholder="e.g. Kagawad, BPAT / Tanod"></div>
           </div>
         </div>
-        <p class="bcn-caption text-secondary-bcn mb-0">To change someone’s role, use the role button in the list. Every change is logged.</p>
+        <p class="bcn-caption text-secondary-bcn mb-0">To give someone a role, use “+ Add official / responder”. To take it away, use “Remove access”. Every change is logged.</p>
       </div>
       <div class="modal-footer border-0 pt-0">
         <button type="button" class="bcn-link-muted me-2" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="bcn-btn-red" id="bcnUserSubmit"><?= $editing ? 'Save changes' : 'Add user' ?></button>
+        <button type="submit" class="bcn-btn-red" id="bcnUserSubmit">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Add official / responder: give a resident the official, responder or admin role -->
+<div class="modal fade" id="bcnRoleModal" tabindex="-1" aria-labelledby="bcnRoleModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content bcn-modal" method="post" action="<?= e($here) ?>">
+      <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+      <input type="hidden" name="action" value="role">
+      <div class="modal-header border-0 pb-0">
+        <h2 class="bcn-h3 mb-0" id="bcnRoleModalTitle">Add official / responder</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body d-flex flex-column gap-3">
+        <div class="bcn-field">
+          <label class="bcn-field-label" for="rName">Name <span class="bcn-req">*</span></label>
+          <div class="bcn-box"><input id="rName" name="name" list="rResidents" autocomplete="off" placeholder="Start typing a resident’s name" required></div>
+          <datalist id="rResidents">
+            <?php foreach ($residentList as $r): ?><option value="<?= e($r['full_name']) ?>" data-id="<?= $r['user_id'] ?>"><?= e($r['email']) ?> · ID <?= $r['user_id'] ?></option><?php endforeach; ?>
+          </datalist>
+        </div>
+        <div class="bcn-auth-row">
+          <div class="bcn-field">
+            <label class="bcn-field-label" for="rId">ID <span class="bcn-req">*</span></label>
+            <div class="bcn-box"><input id="rId" name="id" inputmode="numeric" pattern="[0-9]+" placeholder="Fills in from the name" required></div>
+          </div>
+          <div class="bcn-field">
+            <label class="bcn-field-label" for="rRole">Role <span class="bcn-req">*</span></label>
+            <div class="bcn-box is-select"><select id="rRole" name="role" required>
+              <option value="">Select</option>
+              <?php foreach ($staffRoles as $k => $label): ?><option value="<?= $k ?>"><?= $label ?></option><?php endforeach; ?>
+            </select></div>
+          </div>
+        </div>
+        <p class="bcn-caption text-secondary-bcn mb-0">Only residents can be given a role. Everyone signs up as a resident first. Every change is logged.</p>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="bcn-link-muted me-2" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="bcn-btn-red">Assign role</button>
       </div>
     </form>
   </div>
@@ -308,8 +325,7 @@ $roleChip = [
     modal.addEventListener('show.bs.modal', ev => {
       const btn = ev.relatedTarget;
       if (!btn) return;                       // re-opened after an error: keep what was typed
-      const edit = btn.dataset.mode === 'edit';
-      const u = edit ? JSON.parse(btn.dataset.user) : {};
+      const u = JSON.parse(btn.dataset.user);
       form.reset();
       form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
       form.querySelectorAll('.bcn-field-error').forEach(el => el.remove());
@@ -319,14 +335,23 @@ $roleChip = [
         if (el.name === 'mobile_no' && v) v = v.replace(/^\+63/, '').replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
         el.value = v;
       });
-      form.elements.email.readOnly = edit;
-      form.querySelectorAll('[data-new-only]').forEach(el => { el.hidden = edit; });
-      document.getElementById('bcnUserModalTitle').textContent = edit ? 'Edit user' : 'Add official / responder';
-      document.getElementById('bcnUserSubmit').textContent = edit ? 'Save changes' : 'Add user';
     });
     if (modal.hasAttribute('data-reopen')) bootstrap.Modal.getOrCreateInstance(modal).show();
 
-    // Ask before rejecting an account
+    // Add official / responder: picking a name fills the ID, typing an ID fills the name
+    const rName = document.getElementById('rName'), rId = document.getElementById('rId');
+    const residents = Array.from(document.querySelectorAll('#rResidents option')).map(o => ({ name: o.value, id: o.dataset.id }));
+    rName.addEventListener('input', () => {
+      const hits = residents.filter(r => r.name.toLowerCase() === rName.value.trim().toLowerCase());
+      rId.value = hits.length === 1 ? hits[0].id : '';
+    });
+    rId.addEventListener('input', () => {
+      const hit = residents.find(r => r.id === rId.value.trim());
+      if (hit) rName.value = hit.name;
+    });
+    document.getElementById('bcnRoleModal').addEventListener('show.bs.modal', ev => ev.target.querySelector('form').reset());
+
+    // Ask before rejecting an account or removing access
     document.querySelectorAll('[data-confirm]').forEach(btn => btn.addEventListener('click', ev => {
       if (!confirm(btn.dataset.confirm)) ev.preventDefault();
     }));

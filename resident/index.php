@@ -6,17 +6,15 @@ $currentUser = require_resident();
 $activePage = 'home';
 $me = ['p_user_id' => $currentUser['id']];
 
-// Newest emergency near home that is not over yet
 $liveAlert = current(array_filter(db_rows('get_alerts', $me), fn($a) => $a['status'] !== 'resolved')) ?: null;
 $latest    = db_row('search_reports', $me + ['p_limit' => 1]);
 
-// Set by send-report.php after a report goes out
 $flash = $_SESSION['bcn_res_flash'] ?? [];
 unset($_SESSION['bcn_res_flash']);
 $sent = isset($flash['sent']) ? db_row('get_report', ['p_report_id' => $flash['sent']] + $me) : null;
 
 $home = $currentUser['home_latitude'] !== null ? [(float) $currentUser['home_latitude'], (float) $currentUser['home_longitude']] : null;
-$radius = 500;   // same as nearby_radius_m() in the database
+$radius = 500;
 ?>
 <!doctype html>
 <html lang="en">
@@ -31,7 +29,6 @@ $radius = 500;   // same as nearby_radius_m() in the database
   <h1 class="visually-hidden">Home</h1>
 
   <?php if ($liveAlert): ?>
-  <!-- Live alert from the barangay -->
   <section class="bcn-res-alert" role="alert">
     <div class="bcn-res-alert-ring"><span class="bcn-res-alert-disc"><?= icon('type-' . $liveAlert['incident_type'], 30) ?></span></div>
     <div class="bcn-res-alert-text">
@@ -54,7 +51,6 @@ $radius = 500;   // same as nearby_radius_m() in the database
   <?php endif; ?>
 
   <div class="bcn-res-grid">
-    <!-- Emergency buttons -->
     <section class="bcn-card bcn-res-emergency" aria-labelledby="sosTitle">
       <div class="d-flex flex-column gap-6">
         <h2 class="bcn-res-h2" id="sosTitle">What is your emergency?</h2>
@@ -99,7 +95,6 @@ $radius = 500;   // same as nearby_radius_m() in the database
   </div>
 </main>
 
-<!-- Confirm report (RW-02) — filled in by resident.js for the button that was clicked -->
 <div class="modal fade" id="bcnSosModal" tabindex="-1" aria-labelledby="bcnSosTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered bcn-res-dialog">
     <form class="modal-content bcn-res-modal" method="post" action="send-report.php" enctype="multipart/form-data" id="bcnSosForm" data-type="fire">
@@ -153,7 +148,6 @@ $radius = 500;   // same as nearby_radius_m() in the database
 </div>
 
 <?php if ($sent): ?>
-<!-- Report sent (RW-03) -->
 <div class="modal fade" id="bcnSentModal" tabindex="-1" aria-labelledby="bcnSentTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered bcn-res-dialog">
     <div class="modal-content bcn-res-modal">

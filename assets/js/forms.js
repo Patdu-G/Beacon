@@ -1,6 +1,4 @@
-/* BEACON — small helpers for every form (log in, sign up, profile, Users & Roles) */
 (() => {
-  // Show / hide a password
   document.querySelectorAll('[data-toggle-password]').forEach(btn => {
     const input = document.getElementById(btn.dataset.togglePassword);
     const img = btn.querySelector('img');
@@ -12,7 +10,6 @@
     });
   });
 
-  // Mobile numbers: digits only, shown as 912 345 6789
   document.addEventListener('input', ev => {
     const el = ev.target;
     if (!el.matches || !el.matches('[data-mobile]')) return;
@@ -20,7 +17,6 @@
     el.value = [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(' ');
   });
 
-  // Clear a field's red outline once the person edits it
   document.querySelectorAll('.bcn-box.is-invalid input, .bcn-box.is-invalid select').forEach(el => {
     el.addEventListener('input', () => {
       el.closest('.bcn-box').classList.remove('is-invalid');

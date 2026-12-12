@@ -1,8 +1,4 @@
 <?php
-/**
- * One printable incident report. Expects: $r (a row of report_details), $incidentTypes, $statusLabels,
- * $outcomes, $currentUser, $icons, $root (path from the page to the project root, e.g. '../').
- */
 $type     = $incidentTypes[$r['incident_type']];
 $photoUrl = fn(?string $file) => $file && is_file(__DIR__ . '/../uploads/incidents/' . basename($file))
     ? $root . 'uploads/incidents/' . rawurlencode(basename($file)) : null;

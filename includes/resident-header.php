@@ -1,16 +1,10 @@
 <?php
-/**
- * Resident top bar (Figma RW-01 header). Set $activePage before including:
- * 'home' | 'reports' | 'profile'
- * Needs $currentUser. The bell shows the latest notifications from the database.
- */
 $activePage = $activePage ?? 'home';
 $navItems = [
     ['key' => 'home',    'label' => 'Home',       'href' => 'index.php',   'icon' => 'home'],
     ['key' => 'reports', 'label' => 'My Reports', 'href' => 'reports.php', 'icon' => 'nav-reports'],
     ['key' => 'profile', 'label' => 'Profile',    'href' => 'profile.php', 'icon' => 'user'],
 ];
-// Notifications from the database, turned into what the bell shows
 $rows = db_rows('get_notifications', ['p_user_id' => $currentUser['id'], 'p_limit' => 8]);
 $unread = (int) ($rows[0]['unread_count'] ?? 0);
 $notifications = array_map(function ($n) use ($incidentTypes) {
@@ -51,7 +45,6 @@ $notifications = array_map(function ($n) use ($incidentTypes) {
     </nav>
 
     <div class="bcn-res-actions">
-      <!-- Notifications (RW-07) -->
       <div class="dropdown">
         <button class="bcn-res-bell" type="button" data-bs-toggle="dropdown" aria-expanded="false"
                 aria-label="Notifications<?= $unread ? " ($unread new)" : '' ?>">
@@ -78,7 +71,6 @@ $notifications = array_map(function ($n) use ($incidentTypes) {
         </div>
       </div>
 
-      <!-- User menu (RW-09) -->
       <div class="dropdown">
         <button class="bcn-res-user" type="button" data-bs-toggle="dropdown" aria-expanded="false">
           <span class="bcn-avatar"><?= e($currentUser['initials']) ?></span>

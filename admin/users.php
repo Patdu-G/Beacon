@@ -4,13 +4,11 @@ require __DIR__ . '/../includes/auth.php';
 $activePage = 'users';
 $icons = '../assets/img/icons/';
 
-// Users & Roles is admin-only (the database checks this again in every procedure)
 $currentUser = require_admin();
 $adminId = $currentUser['id'];
 $tab = in_array($_GET['tab'] ?? '', ['resident', 'official', 'responder', 'admin', 'pending'], true) ? $_GET['tab'] : 'all';
 $here = 'users.php' . ($tab === 'all' ? '' : '?tab=' . $tab);
 
-// ---------- Actions (POST → redirect → GET) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id     = (int) ($_POST['id'] ?? 0);
     $action = $_POST['action'] ?? '';
@@ -29,7 +27,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db_call('set_user_role', ['p_admin_id' => $adminId, 'p_user_id' => $id, 'p_role' => $_POST['role']]);
             $flash = ['success', "$name is now " . $roles[$_POST['role']] . '. The change was logged.'];
         } elseif ($action === 'save') {
-            // Add a staff account, or edit anyone's details
             [$val, $e] = read_person_form($_POST);
             $val += ['id' => $id, 'position' => trim($_POST['position'] ?? ''),
                      'email' => strtolower(trim($_POST['email'] ?? '')), 'role' => $_POST['role'] ?? ''];
@@ -64,10 +61,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $flash = $_SESSION['bcn_flash'] ?? null;
-$form  = $_SESSION['bcn_user_form'] ?? null;   // re-open the form after an error
+$form  = $_SESSION['bcn_user_form'] ?? null;
 unset($_SESSION['bcn_flash'], $_SESSION['bcn_user_form']);
 
-// ---------- Listing ----------
 $counts = db_row('count_users');
 $tabs = [
     'all'       => ['All users',  $counts['all_users']],
@@ -240,7 +236,6 @@ $roleChip = [
   </section>
 </main>
 
-<!-- Add / edit user. Adding creates official, responder or admin accounts (residents sign up themselves). -->
 <?php
   $val    = $form['val'] ?? [];
   $errors = $form['errors'] ?? [];
@@ -304,10 +299,9 @@ $roleChip = [
     const modal = document.getElementById('bcnUserModal');
     const form = modal.querySelector('form');
 
-    // "Add" empties the form; "Edit" fills it from the row (field names match the database columns)
     modal.addEventListener('show.bs.modal', ev => {
       const btn = ev.relatedTarget;
-      if (!btn) return;                       // re-opened after an error: keep what was typed
+      if (!btn) return;
       const edit = btn.dataset.mode === 'edit';
       const u = edit ? JSON.parse(btn.dataset.user) : {};
       form.reset();
@@ -326,7 +320,6 @@ $roleChip = [
     });
     if (modal.hasAttribute('data-reopen')) bootstrap.Modal.getOrCreateInstance(modal).show();
 
-    // Ask before rejecting an account
     document.querySelectorAll('[data-confirm]').forEach(btn => btn.addEventListener('click', ev => {
       if (!confirm(btn.dataset.confirm)) ev.preventDefault();
     }));

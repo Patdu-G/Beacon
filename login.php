@@ -3,13 +3,11 @@ require __DIR__ . '/includes/auth.php';
 
 $icons = 'assets/img/icons/';
 
-// Already logged in → straight to their home page
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && ($me = current_user())) {
     header('Location: ' . home_for($me));
     exit;
 }
 
-// ---------- POST: log in / sign up (then back to this page with a message) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $flash  = ['tab' => $action === 'register' ? 'signup' : 'login', 'errors' => [], 'old' => []];
@@ -57,7 +55,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-// ---------- GET ----------
 $flash  = $_SESSION['bcn_auth_flash'] ?? [];
 unset($_SESSION['bcn_auth_flash']);
 $errors = $flash['errors'] ?? [];
@@ -82,7 +79,6 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 </head>
 <body class="bcn-auth" data-tab="<?= $tab ?>">
 
-<!-- Brand panel -->
 <aside class="bcn-auth-brand">
   <span class="bcn-auth-ring" aria-hidden="true"></span>
   <span class="bcn-auth-glow" aria-hidden="true"></span>
@@ -108,7 +104,6 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
   <p class="bcn-auth-footer">BARANGAY EMERGENCY ALERT &amp; COMMUNITY OCCURRENCE NOTIFICATION</p>
 </aside>
 
-<!-- Forms -->
 <main class="bcn-auth-side">
   <div class="bcn-auth-form">
 
@@ -117,7 +112,6 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
       <a href="login.php?tab=signup" role="tab" data-tab-link="signup" aria-selected="<?= $tab === 'signup' ? 'true' : 'false' ?>">Sign up</a>
     </div>
 
-    <!-- ===== Log in ===== -->
     <section class="bcn-auth-panel" data-panel="login"<?= $tab === 'login' ? '' : ' hidden' ?>>
       <div class="bcn-auth-heading">
         <h2 class="bcn-h1">Welcome back</h2>
@@ -153,7 +147,6 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
       <p class="bcn-auth-switch">New to BEACON? <a href="login.php?tab=signup" data-tab-link="signup">Create an account</a></p>
     </section>
 
-    <!-- ===== Sign up ===== -->
     <section class="bcn-auth-panel" data-panel="signup"<?= $tab === 'signup' ? '' : ' hidden' ?>>
       <div class="bcn-auth-heading is-compact">
         <h2 class="bcn-h1">Create your account</h2>
@@ -178,15 +171,16 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 
         <div class="bcn-field">
           <span class="bcn-field-label">Your home on the map <span class="bcn-req">*</span></span>
-          <p class="bcn-caption text-secondary-bcn mb-0">Drag the pin to your house. We alert you about emergencies within 500 m of it. Only barangay staff can see it.</p>
+          <p class="bcn-caption text-secondary-bcn mb-0">Use your GPS location, then drag the pin (or tap the map) to put it exactly on your house. We alert you about emergencies within 500 m of it. Only barangay staff can see it.</p>
           <?= map_tag('suHome', [
-              'pick'   => ['lat' => 'suLat', 'lng' => 'suLng', 'purok' => 'suPurok'],
+              'pick'   => ['lat' => 'suLat', 'lng' => 'suLng', 'purok' => 'suPurok', 'status' => 'suHomeStatus'],
               'start'  => !empty($val['home_latitude']) ? [(float) $val['home_latitude'], (float) $val['home_longitude']] : null,
               'puroks' => true,
               'height' => 200,
           ]) ?>
           <input type="hidden" name="home_latitude" id="suLat" value="<?= e($val['home_latitude'] ?? '') ?>">
           <input type="hidden" name="home_longitude" id="suLng" value="<?= e($val['home_longitude'] ?? '') ?>">
+          <p class="bcn-caption text-secondary-bcn mb-0" id="suHomeStatus" aria-live="polite"><?= !empty($val['home_latitude']) ? 'Pin set. Drag it to adjust.' : 'Pin not placed yet.' ?></p>
           <button type="button" class="bcn-link-red align-self-start" data-locate="suHome">Use my current location</button>
           <?= $err('home') ?>
         </div>

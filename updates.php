@@ -1,5 +1,4 @@
 <?php
-/** Tells open pages whether something new happened for this person (used by assets/js/live.js). */
 require __DIR__ . '/includes/auth.php';
 
 header('Content-Type: application/json');

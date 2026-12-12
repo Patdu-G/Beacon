@@ -8,7 +8,6 @@ $icons = '../assets/img/icons/';
 $root  = '../';
 $me    = $currentUser['id'];
 
-// ---------- POST: link a repeat, or a responder's accept / arrived / resolve ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int) ($_POST['report_id'] ?? 0);
     try {
@@ -52,7 +51,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-// ?id=142 → one report · ?all=1 (+ the Incident History filters) → the reports in that list
 $all = isset($_GET['all']);
 $printLimit = 200;
 if ($all) {
@@ -113,7 +111,6 @@ $title = $all ? 'Incident reports (' . count($reports) . ')' : 'Incident report 
 
   <?php if (!$all): $r = $reports[0]; $hidden = '<input type="hidden" name="csrf" value="' . csrf_token() . '"><input type="hidden" name="report_id" value="' . $r['report_id'] . '">'; ?>
     <?php if ($similar): ?>
-      <!-- Several people often report the same emergency. A person decides; the system only suggests. -->
       <section class="bcn-card bcn-action-card bcn-no-print">
         <h2 class="bcn-h3 mb-0">Same emergency as an earlier report?</h2>
         <p class="bcn-body text-secondary-bcn mb-0">These were reported nearby (within 300 m) in the last 2 hours. If it is the same emergency, join this report to it so only one responder goes.</p>
@@ -192,7 +189,6 @@ $title = $all ? 'Incident reports (' . count($reports) . ')' : 'Incident report 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <?php if ($autoPrint): ?>
 <script>
-  // Opened from a Download / Export button: wait for photos, then open the print dialog (Save as PDF)
   addEventListener('load', () => setTimeout(() => window.print(), 300));
 </script>
 <?php endif; ?>

@@ -1,10 +1,4 @@
 <?php
-/**
- * The personal details form fields, shared by Sign up, Profile and Users & Roles.
- * Set before including:
- *   $val    = current values (keys below)        $errors = ['field' => 'message']
- *   $prefix = id prefix, so two forms can be on one page (e.g. 'su')
- */
 global $genders;
 $val    = $val ?? [];
 $errors = $errors ?? [];

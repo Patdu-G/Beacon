@@ -1,15 +1,7 @@
 <?php
-/**
- * BEACON — things only the resident pages use (icons, emergency buttons, safety steps).
- * Reports, alerts and notifications come from the database.
- */
 
 require_once __DIR__ . '/data.php';
 
-/**
- * Inline an icon from assets/img/icons so it takes the text colour (currentColor).
- * Use for single-colour line icons only (not brand-mark.svg).
- */
 function icon(string $name, int $size = 20, string $class = ''): string
 {
     static $cache = [];
@@ -27,7 +19,6 @@ function icon(string $name, int $size = 20, string $class = ''): string
     return preg_replace('/<svg/', '<svg' . $attrs, $cache[$name], 1);
 }
 
-// The four emergency buttons on Home (Filipino label under each)
 $sosTypes = [
     'fire'     => ['label' => 'Fire',     'local' => 'Sunog',   'title' => 'Report a fire?',              'placeholder' => 'e.g. Smoke coming from a house near the basketball court'],
     'medical'  => ['label' => 'Medical',  'local' => 'Medikal', 'title' => 'Report a medical emergency?', 'placeholder' => 'e.g. Elderly man collapsed and is not responding'],
@@ -35,7 +26,6 @@ $sosTypes = [
     'disaster' => ['label' => 'Disaster', 'local' => 'Sakuna',  'title' => 'Report a disaster?',          'placeholder' => 'e.g. Knee-deep flood along the main road'],
 ];
 
-// What a neighbour should do, shown on the alert page (fixed advice for each type)
 $safetySteps = [
     'fire'     => ["Stay away from the area and keep the road clear for fire trucks and responders.",
                    "If smoke reaches your house, cover your nose and go to the barangay hall.",

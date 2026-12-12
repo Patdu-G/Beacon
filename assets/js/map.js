@@ -1,13 +1,3 @@
-/* BEACON — maps (Leaflet + OpenStreetMap, no API key needed)
- *
- * Every <div data-map='{...}'> made by map_tag() in includes/data.php becomes a map.
- * Other scripts can use window.bcnMaps[id]:
- *   .map              the Leaflet map
- *   .markers[id]      the pin of a report
- *   .setPick(lat, lng, accuracy)   move the draggable pin (accuracy = GPS meters, or null)
- * Events on the map box: 'bcn:pin' (a report pin was clicked, detail = its id)
- *                        'bcn:pick' (the draggable pin moved, detail = {lat, lng, accuracy})
- */
 (() => {
   const ICONS = document.currentScript.dataset.icons;
   const WAWA = [14.0635, 121.0790];
@@ -20,9 +10,8 @@
     iconSize: [40, 50], iconAnchor: [20, 48], popupAnchor: [0, -44],
   });
   const homeIcon = L.divIcon({ className: 'bcn-lhome', iconSize: [18, 18] });
-  const pickIcon = L.divIcon({ className: 'bcn-lpick', iconSize: [26, 26], iconAnchor: [13, 26] });
+  const pickIcon = L.divIcon({ className: 'bcn-lpick', html: '<span></span>', iconSize: [26, 26], iconAnchor: [13, 31] });
 
-  // Meters between two points (same formula as distance_m() in the database)
   function meters(a, b) {
     const r = Math.PI / 180, dLat = (b[0] - a[0]) * r, dLng = (b[1] - a[1]) * r;
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLng / 2) ** 2;
@@ -57,8 +46,6 @@
       || WAWA;
 
     const map = L.map(el, { scrollWheelZoom: false }).setView(center, o.zoom || 16);
-    // Free map images, no key needed.
-    // Street = OpenStreetMap. Satellite = Esri World Imagery with Esri's road and place-name labels on top.
     const esri = name => `https://server.arcgisonline.com/ArcGIS/rest/services/${name}/MapServer/tile/{z}/{y}/{x}`;
     const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
@@ -69,12 +56,12 @@
       L.tileLayer(esri('Reference/World_Boundaries_and_Places'), { maxZoom: 19 }),
     ]);
     L.control.layers({ Street: street, Satellite: satellite }, null, { position: 'topright' }).addTo(map);
-    new ResizeObserver(() => map.invalidateSize()).observe(el);   // maps in tabs and pop-ups
+    new ResizeObserver(() => map.invalidateSize()).observe(el);
 
     const api = { map, markers: {} };
     window.bcnMaps[el.id] = api;
 
-    let bounds = null;   // what the map should zoom to show whole
+    let bounds = null;
     if (o.circle) {
       const circle = L.circle([o.circle.lat, o.circle.lng], {
         radius: o.circle.r, color: '#C8102E', weight: 1.5, fillOpacity: 0.08,
@@ -95,19 +82,37 @@
     }
     if (bounds) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
 
-    // ---- Draggable pin that fills a form (home on sign up, emergency location on SOS) ----
     if (o.pick) {
       const input = id => id && document.getElementById(id);
       const lat = input(o.pick.lat), lng = input(o.pick.lng), acc = input(o.pick.acc), purok = input(o.pick.purok);
       let purokChosenByPerson = false;
       if (purok) purok.addEventListener('change', ev => { if (ev.isTrusted) purokChosenByPerson = true; });
 
-      const marker = L.marker(center, { icon: pickIcon, draggable: true, autoPan: true });
-      if (o.start) marker.addTo(map);
+      const status = input(o.pick.status);
+      const marker = L.marker(center, { icon: pickIcon, draggable: true, autoPan: true, title: 'Drag to your exact spot' }).addTo(map);
+      let accCircle = null;
+      const setUnset = unset => marker.getElement()?.classList.toggle('is-unset', unset);
+      if (!o.start) {
+        setUnset(true);
+        marker.bindTooltip('Drag me to your house', { direction: 'top', offset: [0, -28], permanent: true }).openTooltip();
+      }
 
       api.setPick = (la, ln, accuracy = null) => {
-        marker.setLatLng([la, ln]).addTo(map);
-        map.panTo([la, ln]);
+        marker.setLatLng([la, ln]);
+        setUnset(false);
+        if (marker.getTooltip()) marker.unbindTooltip();
+        if (accCircle) { accCircle.remove(); accCircle = null; }
+        if (accuracy !== null) {
+          accCircle = L.circle([la, ln], { radius: accuracy, color: '#2563EB', weight: 1, fillOpacity: 0.1, interactive: false }).addTo(map);
+          map.setView([la, ln], Math.max(map.getZoom(), 18));
+        } else {
+          map.panTo([la, ln]);
+        }
+        if (status) {
+          status.textContent = accuracy !== null
+            ? `GPS found you (±${Math.round(accuracy)} m). Drag the pin to fine-tune it.`
+            : `Pin set at ${la.toFixed(5)}, ${ln.toFixed(5)}. Drag it again to adjust.`;
+        }
         lat.value = la.toFixed(7);
         lng.value = ln.toFixed(7);
         if (acc) acc.value = accuracy === null ? '' : Math.round(accuracy);
@@ -118,7 +123,6 @@
         }
         el.dispatchEvent(new CustomEvent('bcn:pick', { detail: { lat: la, lng: ln, accuracy } }));
       };
-      // Moving the pin by hand means it no longer comes from GPS
       marker.on('dragend', () => { const p = marker.getLatLng(); api.setPick(p.lat, p.lng, null); });
       map.on('click', ev => api.setPick(ev.latlng.lat, ev.latlng.lng, null));
     }
@@ -126,7 +130,6 @@
 
   document.querySelectorAll('[data-map]').forEach(build);
 
-  // ---- "Use my current location" buttons ----
   document.querySelectorAll('[data-locate]').forEach(btn => btn.addEventListener('click', () => {
     const api = window.bcnMaps[btn.dataset.locate];
     if (!('geolocation' in navigator)) { btn.textContent = 'This browser cannot share its location'; return; }

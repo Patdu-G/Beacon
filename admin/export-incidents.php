@@ -1,6 +1,4 @@
 <?php
-// CSV export of Incident History, using the same filters as the table.
-// Reads 5,000 reports at a time so even a million rows never fill the server's memory.
 require __DIR__ . '/../includes/history-data.php';
 require __DIR__ . '/../includes/auth.php';
 require_login();
@@ -12,7 +10,7 @@ header('Content-Type: text/csv; charset=utf-8');
 header('Content-Disposition: attachment; filename="beacon-reports-' . date('Y-m-d') . '.csv"');
 
 $out = fopen('php://output', 'w');
-fwrite($out, "\xEF\xBB\xBF"); // BOM so Excel reads UTF-8 (· and — characters)
+fwrite($out, "\xEF\xBB\xBF");
 fputcsv($out, ['ID', 'Type', 'Purok', 'Reported by', 'Date reported', 'Same as', 'Responder',
                'Accepted', 'Arrived', 'Resolved', 'Outcome', 'Anyone hurt', 'Status']);
 

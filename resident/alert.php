@@ -5,8 +5,6 @@ $currentUser = require_resident();
 
 $activePage = 'home';
 
-// Emergencies reported within 500 m of the resident's home.
-// get_alerts never includes who reported it, their note or photo.
 $alerts = array_column(db_rows('get_alerts', ['p_user_id' => $currentUser['id']]), null, 'report_id');
 $alert  = $alerts[(int) ($_GET['id'] ?? 0)] ?? reset($alerts) ?: null;
 if (!$alert) http_response_code(404);
@@ -16,7 +14,6 @@ if ($alert) {
     $over  = $alert['status'] === 'resolved';
     $state = $over ? 'Resolved' : ($alert['status'] === 'responding' ? 'Responder on the way' : 'Waiting for a responder');
 
-    // Updates come from the report's own times
     $updates = array_filter([
         [$alert['created_at'],   "$type reported in " . $alert['purok_name']],
         [$alert['responded_at'], ($alert['responder_name'] ?? 'A responder') . ' is on the way'],
@@ -56,7 +53,6 @@ $hotlines = array_merge([['name' => 'National Emergency Hotline', 'phone_no' => 
     </section>
   <?php else: ?>
 
-  <!-- Alert hero -->
   <section class="bcn-res-alert<?= $over ? ' is-advisory' : '' ?>">
     <div class="bcn-res-alert-ring"><span class="bcn-res-alert-disc"><?= icon('type-' . $alert['incident_type'], 30) ?></span></div>
     <div class="bcn-res-alert-text">

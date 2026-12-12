@@ -1,6 +1,4 @@
-// BEACON — login / sign-up page
 (() => {
-  // ---- Tabs (no reload; links still work without JS) ----
   const panels = document.querySelectorAll('[data-panel]');
   const tabs = document.querySelectorAll('.bcn-auth-tabs [data-tab-link]');
   function show(tab) {
@@ -15,7 +13,6 @@
     show(a.dataset.tabLink);
   }));
 
-  // ---- Password strength + match ----
   const pw = document.getElementById('signupPassword');
   const pw2 = document.getElementById('passwordConfirm');
   const bar = document.getElementById('bcnMeterBar');

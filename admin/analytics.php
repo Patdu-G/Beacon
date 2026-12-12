@@ -6,8 +6,6 @@ $currentUser = require_login();
 $activePage = 'analytics';
 $icons = '../assets/img/icons/';
 
-// ---------- Filters (one row, scope every number on the page) ----------
-// Analytics counts each emergency once: repeat reports joined to a main report are left out.
 $filters = history_filters($_GET);
 $filters['q'] = '';
 $filters['status'] = 'all';
@@ -16,7 +14,6 @@ $presets = date_presets();
 $scope = array_intersect_key(filter_args($filters), array_flip(['p_from', 'p_to', 'p_type', 'p_purok_id']));
 $counts = fn(string $group) => array_column(db_rows('report_counts', ['p_group' => $group] + $scope), 'total', 'label');
 
-// ---------- Stat tiles ----------
 $sum   = db_row('report_summary', $scope);
 $total = (int) $sum['total'];
 $tiles = [
@@ -26,7 +23,6 @@ $tiles = [
     ['Resolution rate',      $total ? round($sum['resolved'] / $total * 100) . '%' : '—', $sum['resolved'] . ' of ' . $total . ' incidents closed'],
 ];
 
-// ---------- Incidents over time (per day; per hour when the range is one day) ----------
 if ($from && $from === $to) {
     $overTime = array_map(fn($h, $n) => ['label' => date('g A', mktime((int) $h, 0)), 'value' => $n], array_keys($c = $counts('hour')), $c);
     $overTimeTitle = 'Incidents per hour';
@@ -35,22 +31,18 @@ if ($from && $from === $to) {
     $overTimeTitle = 'Incidents per day';
 }
 
-// ---------- By type ----------
 $byType = [];
 foreach ($counts('type') as $key => $n) {
     $byType[] = ['key' => $key, 'label' => $incidentTypes[$key]['label'], 'value' => $n, 'color' => "var(--type-$key)", 'icon' => $icons . "type-$key.svg"];
 }
 
-// ---------- By purok ----------
 $byPurok = [];
 foreach ($counts('purok') as $name => $n) $byPurok[] = ['label' => $name, 'value' => $n];
 
-// ---------- By time of day (4-hour blocks, ordered) ----------
 $blocks = ['12 AM' => '12–4 AM', '4 AM' => '4–8 AM', '8 AM' => '8 AM–12 PM', '12 PM' => '12–4 PM', '4 PM' => '4–8 PM', '8 PM' => '8 PM–12 AM'];
 $byHour = array_map(fn($short, $full, $n) => ['label' => $short, 'full' => $full, 'value' => $n],
     array_keys($blocks), $blocks, array_values($counts('time_block')));
 
-// ---------- Responders ----------
 $resp = db_rows('responder_summary', $scope);
 
 $chartData = ['overTime' => $overTime, 'byPurok' => $byPurok, 'byHour' => $byHour];
@@ -89,7 +81,6 @@ function analytics_url(array $f): string
     <a class="bcn-btn-outline-red" href="export-incidents.php<?= e(analytics_url($filters)) ?>">Download CSV</a>
   </header>
 
-  <!-- Filters: one row, scopes everything below -->
   <form class="bcn-filters" method="get" action="analytics.php" id="bcnFilters">
     <label class="bcn-select bcn-w-230">
       <span class="bcn-select-label">Period:</span>
@@ -123,7 +114,6 @@ function analytics_url(array $f): string
     <noscript><button type="submit" class="bcn-btn-outline-red">Apply</button></noscript>
   </form>
 
-  <!-- Stat tiles -->
   <section class="row g-3 bcn-stats">
     <?php foreach ($tiles as [$label, $value, $note]): ?>
       <div class="col-6 col-xl-3">
@@ -136,7 +126,6 @@ function analytics_url(array $f): string
     <?php endforeach; ?>
   </section>
 
-  <!-- Row 1: over time + by type -->
   <section class="bcn-an-grid is-wide-left">
     <article class="bcn-card bcn-an-card" data-chart="overTime" data-kind="columns" data-unit="incidents">
       <header class="bcn-an-head">
@@ -178,7 +167,6 @@ function analytics_url(array $f): string
     </article>
   </section>
 
-  <!-- Row 2: by purok + time of day + responders -->
   <section class="bcn-an-grid is-thirds">
     <article class="bcn-card bcn-an-card" data-chart="byPurok" data-kind="hbars" data-unit="incidents">
       <header class="bcn-an-head">

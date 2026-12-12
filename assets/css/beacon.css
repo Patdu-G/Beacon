@@ -1,25 +1,18 @@
-/* =========================================================
-   BEACON — Admin web styles (from Figma "03 · Web Dashboard")
-   ========================================================= */
 
 :root {
-  /* Brand */
   --brand-red: #c8102e;
   --brand-red-deep: #7a0a18;
   --brand-red-soft: #fdecee;
   --brand-gold: #f5b800;
   --brand-gold-soft: #fff4cc;
 
-  /* Surfaces */
   --surface-white: #ffffff;
   --surface-off-white: #fff8f0;
   --surface-border: #ece3dc;
 
-  /* Text */
   --text-primary: #1f1f1f;
   --text-secondary: #6b6b6b;
 
-  /* Status */
   --status-received-soft: #eef1f5;
   --status-received-text: #475569;
   --status-received-dot: #64748b;
@@ -28,7 +21,6 @@
   --status-resolved-text: #15803d;
   --status-resolved-dot: #16a34a;
 
-  /* Incident types */
   --type-fire: #c8102e;
   --type-medical: #2563eb;
   --type-crime: #1f2937;
@@ -42,7 +34,6 @@
   --bs-body-color: var(--text-primary);
 }
 
-/* ---------- Type styles ---------- */
 .bcn-h1 { font: 700 28px/34px var(--font-display); margin: 0; color: var(--text-primary); }
 .bcn-h3 { font: 600 18px/24px var(--font-display); color: var(--text-primary); }
 .bcn-body { font: 400 14px/20px var(--font-body); }
@@ -51,7 +42,6 @@
 .text-secondary-bcn { color: var(--text-secondary) !important; }
 .gap-6 { gap: 6px; }
 
-/* ---------- App shell ---------- */
 html, body { height: 100%; }
 .bcn-app {
   display: flex;
@@ -61,7 +51,6 @@ html, body { height: 100%; }
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- Sidebar ---------- */
 .bcn-sidebar {
   --bs-offcanvas-width: 272px;
   --bs-offcanvas-bg: var(--brand-red-deep);
@@ -75,7 +64,6 @@ html, body { height: 100%; }
   color: #fff;
 }
 @media (min-width: 992px) {
-  /* Bootstrap's .offcanvas-lg forces a transparent background on desktop */
   .bcn-sidebar.offcanvas-lg { background-color: var(--brand-red-deep) !important; }
   .bcn-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 }
@@ -146,7 +134,6 @@ html, body { height: 100%; }
 .bcn-user-role { font: 500 12px/16px var(--font-body); color: var(--brand-gold-soft); }
 .bcn-logout { display: flex; line-height: 0; }
 
-/* ---------- Main ---------- */
 .bcn-main {
   flex: 1 1 0;
   min-width: 0;
@@ -159,7 +146,6 @@ html, body { height: 100%; }
   .bcn-main { height: 100vh; overflow-y: auto; }
 }
 
-/* Topbar */
 .bcn-topbar { display: flex; align-items: center; gap: 16px; }
 .bcn-title { display: flex; flex-direction: column; gap: 2px; flex: 1 1 0; min-width: 0; white-space: nowrap; }
 .bcn-title h1, .bcn-title p { overflow: hidden; text-overflow: ellipsis; }
@@ -206,7 +192,6 @@ html, body { height: 100%; }
 }
 .bcn-icon-btn:hover { background: #fbf7f3; }
 
-/* Dots */
 .bcn-dot-10, .bcn-dot-8 { display: inline-block; flex-shrink: 0; border-radius: 50%; }
 .bcn-dot-10 { width: 10px; height: 10px; }
 .bcn-dot-8 { width: 8px; height: 8px; background: var(--status-resolved-dot); }
@@ -215,7 +200,6 @@ html, body { height: 100%; }
 .bg-type-crime { background: var(--type-crime); }
 .bg-type-disaster { background: var(--type-disaster); }
 
-/* ---------- Alert banner ---------- */
 .bcn-alert {
   display: flex; align-items: center; gap: 16px;
   padding: 14px 16px;
@@ -270,7 +254,6 @@ html, body { height: 100%; }
 }
 .bcn-btn-gold:hover { background: #e6ad00; color: var(--text-primary); }
 
-/* ---------- Cards ---------- */
 .bcn-card {
   background: var(--surface-white);
   border: 1px solid var(--surface-border);
@@ -282,10 +265,8 @@ html, body { height: 100%; }
 .bcn-stat { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; height: 100%; }
 .bcn-stat-value { font: 700 34px/40px var(--font-display); color: var(--text-primary); }
 
-/* ---------- Content row ---------- */
 .bcn-content { display: flex; gap: 16px; flex: 1 1 0; min-height: 520px; }
 
-/* Map card */
 .bcn-map-card { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 0; padding: 16px; overflow: hidden; }
 .bcn-map-header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; row-gap: 6px; }
 .bcn-legend { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/16px var(--font-body); color: var(--text-secondary); }
@@ -333,7 +314,6 @@ html, body { height: 100%; }
   background: var(--brand-gold);
 }
 
-/* Pins — positioned by their tip (left/top = tip point) */
 .bcn-pin {
   position: absolute;
   width: 40px; height: 50px;
@@ -379,7 +359,6 @@ html, body { height: 100%; }
 }
 .bcn-pulse[hidden], .bcn-map-popover[hidden] { display: none; }
 
-/* Status badge */
 .bcn-badge {
   display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
   padding: 5px 12px 5px 10px;
@@ -396,7 +375,6 @@ html, body { height: 100%; }
 .bcn-badge.is-resolved { background: var(--status-resolved-soft); color: var(--status-resolved-text); }
 .bcn-badge.is-resolved .bcn-badge-dot { background: var(--status-resolved-dot); }
 
-/* Live feed */
 .bcn-feed { display: flex; flex-direction: column; width: 400px; flex-shrink: 0; padding: 16px 0 8px; overflow: hidden; }
 .bcn-feed-header { display: flex; align-items: center; padding: 0 16px 12px; }
 .bcn-live { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/16px var(--font-body); color: var(--status-resolved-text); }
@@ -441,12 +419,8 @@ html, body { height: 100%; }
 .bcn-feed-footer:hover { text-decoration: underline; color: var(--brand-red); }
 
 
-/* =========================================================
-   Shared admin components (Incident History, Users & Roles)
-   ========================================================= */
 .gap-10 { gap: 10px; }
 
-/* Buttons */
 .bcn-btn-red, .bcn-btn-outline-red {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
   padding: 16px 24px;
@@ -493,7 +467,6 @@ html, body { height: 100%; }
 }
 .bcn-dropdown .dropdown-item { border-radius: 8px; font-weight: 500; }
 
-/* Filters */
 .bcn-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; flex-shrink: 0; }
 .bcn-w-260 { width: 284px; } .bcn-w-170 { min-width: 170px; } .bcn-w-180 { min-width: 180px; } .bcn-w-230 { min-width: 230px; }
 
@@ -522,7 +495,6 @@ html, body { height: 100%; }
   text-overflow: ellipsis;
 }
 
-/* Table card */
 .bcn-table-card {
   display: flex; flex-direction: column;
   flex: 1 1 0; min-height: 0;
@@ -588,7 +560,6 @@ html, body { height: 100%; }
 .bcn-pager a:hover { background: var(--brand-red-soft); }
 .bcn-pager a.active { background: var(--brand-red); color: #fff; }
 
-/* Role chip (dropdown trigger) */
 .bcn-role {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 5px 8px 5px 10px;
@@ -603,7 +574,6 @@ html, body { height: 100%; }
 .bcn-role:disabled { opacity: 1; cursor: default; }
 .bcn-role:not(:disabled):hover { filter: brightness(.95); }
 
-/* Callout + tabs */
 .bcn-callout {
   display: flex; align-items: center; gap: 12px; flex-shrink: 0;
   padding: 12px 16px;
@@ -632,7 +602,6 @@ html, body { height: 100%; }
 
 .bcn-flash { border-radius: 14px; font: 500 14px/20px var(--font-body); flex-shrink: 0; }
 
-/* Modal form */
 .bcn-modal { border: 0; border-radius: 18px; padding: 8px; }
 .bcn-field-label { display: block; margin-bottom: 6px; font: 600 14px/20px var(--font-body); color: var(--text-primary); }
 .bcn-input { height: 44px; border: 1px solid var(--surface-border); border-radius: 12px; font: 400 14px/20px var(--font-body); }
@@ -644,7 +613,6 @@ html, body { height: 100%; }
   .bcn-callout { flex-wrap: wrap; }
 }
 
-/* Print / save as PDF (Incident History) */
 @media print {
   .bcn-sidebar, .bcn-filters, .bcn-topbar .dropdown, .bcn-pager, .bcn-icon-btn { display: none !important; }
   .bcn-app, .bcn-main { display: block; height: auto; overflow: visible; background: #fff; padding: 0; }
@@ -654,13 +622,7 @@ html, body { height: 100%; }
 }
 
 
-/* =========================================================
-   Auth — Log in / Sign up (Figma W-00a, W-00b)
-   Sizes follow the survAIval layout and shrink with the
-   window height, so the page fits without scrolling.
-   ========================================================= */
 .bcn-auth {
-  /* vertical rhythm (reference: 44px fields, 86px row pitch at ~990px tall) */
   --a-field: clamp(36px, 4.45vh, 46px);
   --a-label-gap: clamp(4px, 0.8vh, 8px);
   --a-row-gap: clamp(8px, 1.8vh, 18px);
@@ -677,7 +639,6 @@ html, body { height: 100%; }
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- Brand panel ---------- */
 .bcn-auth-brand {
   position: relative;
   display: flex; flex-direction: column;
@@ -688,7 +649,6 @@ html, body { height: 100%; }
   background: linear-gradient(160deg, #c8102e 0%, #8e0b1f 28%, #6a0815 58%, #4a050e 100%);
   color: #fff;
 }
-/* soft light in the top-left and bottom-right corners, like the reference */
 .bcn-auth-brand::before, .bcn-auth-brand::after {
   content: ""; position: absolute; border-radius: 50%; pointer-events: none;
 }
@@ -733,13 +693,12 @@ html, body { height: 100%; }
   color: rgba(255, 255, 255, 0.55);
 }
 
-/* ---------- Form side ---------- */
 .bcn-auth-side {
   flex: 1 1 0; min-width: 0;
   display: flex; flex-direction: column; align-items: center;
   height: 100%;
   padding: clamp(16px, 3.6vh, 40px) 32px;
-  overflow-y: auto;          /* only scrolls on very short windows */
+  overflow-y: auto;
 }
 .bcn-auth-form { width: min(520px, 100%); margin: auto 0; }
 
@@ -784,7 +743,6 @@ html, body { height: 100%; }
 .bcn-auth-row { display: flex; gap: 16px; }
 .bcn-auth-row > .bcn-field { flex: 1 1 0; min-width: 0; }
 
-/* Field (Figma Web/Field) */
 .bcn-field { display: flex; flex-direction: column; gap: var(--a-label-gap); }
 .bcn-auth .bcn-field-label { margin: 0; font: 600 13px/16px var(--font-body); }
 .bcn-req { color: var(--brand-red); }
@@ -849,7 +807,6 @@ html, body { height: 100%; }
 .bcn-auth-switch a { font-weight: 600; color: var(--brand-red); text-decoration: none; }
 .bcn-auth-switch a:hover { text-decoration: underline; }
 
-/* Short windows (e.g. 1366×768 laptops): tighten the vertical rhythm */
 @media (max-height: 720px) {
   .bcn-auth { --a-field: 34px; --a-label-gap: 4px; --a-row-gap: 8px; --a-section: 12px; --a-btn: 40px; }
   .bcn-auth-side { padding-top: 12px; padding-bottom: 12px; }
@@ -866,9 +823,6 @@ html, body { height: 100%; }
 }
 
 
-/* =========================================================
-   Analytics
-   ========================================================= */
 .bcn-an-grid { display: grid; gap: 16px; flex: 1 1 0; min-height: 200px; }
 .bcn-an-grid.is-wide-left { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .bcn-an-grid.is-thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -884,7 +838,6 @@ html, body { height: 100%; }
 .bcn-an-hit { cursor: default; outline: none; }
 .bcn-an-hit:focus-visible { stroke: var(--brand-red); stroke-width: 1.5; }
 
-/* Chart / Table toggle */
 .bcn-an-toggle { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: rgba(236, 227, 220, 0.7); }
 .bcn-an-toggle button {
   padding: 3px 10px;
@@ -895,7 +848,6 @@ html, body { height: 100%; }
 }
 .bcn-an-toggle button.active { background: var(--surface-white); color: var(--text-primary); box-shadow: 0 1px 2px rgba(77, 13, 13, 0.08); }
 
-/* Horizontal bars */
 .bcn-hbars { display: flex; flex-direction: column; justify-content: space-around; gap: 4px; height: 100%; margin: 0; padding: 0; list-style: none; }
 .bcn-hbars li {
   display: grid; grid-template-columns: 96px minmax(0, 1fr) 32px; align-items: center; gap: 12px;
@@ -908,7 +860,6 @@ html, body { height: 100%; }
 .bcn-hbar-fill { position: absolute; left: 0; top: 0; bottom: 0; min-width: 2px; border-radius: 0 4px 4px 0; transition: filter .12s ease; }
 .bcn-hbar-value { font: 600 14px/20px var(--font-body); color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
 
-/* Table views */
 .bcn-an-table { width: 100%; font: 400 13px/18px var(--font-body); color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .bcn-an-table th { padding: 0 0 8px; border-bottom: 1px solid var(--surface-border); font: 500 11px/16px var(--font-body); letter-spacing: .48px; text-transform: uppercase; color: var(--text-secondary); }
 .bcn-an-table td { padding: 8px 0; border-bottom: 1px solid #F3EDE8; }
@@ -919,7 +870,6 @@ html, body { height: 100%; }
 .bcn-an-table.is-responders td + td { padding-left: 8px; }
 .bcn-avatar-sm.is-xs { width: 28px; height: 28px; font-size: 11px; }
 
-/* Tooltip: value leads, label follows */
 .bcn-tooltip {
   position: fixed; z-index: 2000;
   display: flex; flex-direction: column; gap: 1px;
@@ -936,7 +886,6 @@ html, body { height: 100%; }
 
 .bcn-main.is-loading .bcn-stats, .bcn-main.is-loading .bcn-an-grid { opacity: .5; transition: opacity .15s ease; }
 
-/* Shorter screens (e.g. 125% Windows scaling): tighten the analytics page */
 @media (min-width: 1200px) and (max-height: 860px) {
   .bcn-main:has(.bcn-an-grid) { gap: 14px; padding-top: 18px; padding-bottom: 18px; }
   .bcn-main:has(.bcn-an-grid) .bcn-stat { gap: 2px; padding: 12px 16px; }
@@ -951,7 +900,6 @@ html, body { height: 100%; }
 }
 
 
-/* Clickable incident rows + per-row download */
 .bcn-row-link { cursor: pointer; }
 .bcn-id a { color: inherit; text-decoration: none; }
 .bcn-row-link:hover .bcn-id a { text-decoration: underline; }
@@ -969,9 +917,6 @@ html, body { height: 100%; }
 .bcn-row-download:hover { border-color: var(--brand-red); background: var(--brand-red-soft); color: var(--brand-red); }
 .bcn-table-users td .bcn-row-download { margin-left: 8px; }
 
-/* =========================================================
-   Incident report (screen + print)
-   ========================================================= */
 .bcn-report-stack { display: flex; flex-direction: column; gap: 24px; align-items: center; padding-bottom: 8px; }
 .bcn-report {
   width: 100%; max-width: 900px;
@@ -1069,7 +1014,6 @@ html, body { height: 100%; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 1399.98px) {
   .bcn-feed { width: 360px; }
 }
@@ -1096,23 +1040,23 @@ html, body { height: 100%; }
   .bcn-map { min-height: 380px; }
 }
 
-/* ---------- Maps (Leaflet, see assets/js/map.js) ---------- */
 .bcn-lmap { width: 100%; border-radius: 12px; overflow: hidden; z-index: 0; background: #E9EEF2; }
 .bcn-lpin { background: none; border: 0; }
 .bcn-lpin .bcn-pin-shape { position: absolute; inset: 0; width: 40px; height: 50px; }
 .bcn-lpin .bcn-pin-icon { position: absolute; left: 11px; top: 10.5px; width: 18px; height: 18px; }
 .bcn-lpin.is-selected { filter: drop-shadow(0 0 6px rgba(200, 16, 46, .6)); z-index: 1000 !important; }
 .bcn-lhome { border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(26, 115, 232, .35); }
-.bcn-lpick { background: var(--brand-red); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform-origin: center; rotate: -45deg; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: grab; }
+.bcn-lpick { cursor: grab; }
+.bcn-lpick > span { display: block; width: 100%; height: 100%; box-sizing: border-box; background: var(--brand-red); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.bcn-lpick.is-unset { opacity: .6; }
+.bcn-lpick:active { cursor: grabbing; }
 .bcn-lpopup { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font: 500 13px/1.35 var(--font-body); }
 .bcn-lpopup a, .bcn-lpopup strong { font-weight: 600; color: var(--text-primary); }
 
-/* ---------- Actions on the incident report page (not printed) ---------- */
 .bcn-action-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; margin-bottom: 16px; }
 .bcn-action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .bcn-w-120 { width: 120px; }
 .bcn-box textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: vertical; font: inherit; padding: 10px 0; }
-/* Form fields on staff pages use the same sizes as elsewhere */
 .bcn-app { --a-field: 44px; --a-label-gap: 6px; }
 .bcn-app .bcn-field-label { margin: 0; font: 600 13px/16px var(--font-body); }
 .bcn-box:has(textarea) { height: auto; }

@@ -1,4 +1,3 @@
-<?php /** <head> contents for resident pages. Set $pageTitle before including. */ ?>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= e($pageTitle ?? 'BEACON') ?> · BEACON</title>

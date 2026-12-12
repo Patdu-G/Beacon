@@ -1095,3 +1095,24 @@ html, body { height: 100%; }
   .bcn-alarm-chip span:last-child { display: none; }
   .bcn-map { min-height: 380px; }
 }
+
+/* ---------- Maps (Leaflet, see assets/js/map.js) ---------- */
+.bcn-lmap { width: 100%; border-radius: 12px; overflow: hidden; z-index: 0; background: #E9EEF2; }
+.bcn-lpin { background: none; border: 0; }
+.bcn-lpin .bcn-pin-shape { position: absolute; inset: 0; width: 40px; height: 50px; }
+.bcn-lpin .bcn-pin-icon { position: absolute; left: 11px; top: 10.5px; width: 18px; height: 18px; }
+.bcn-lpin.is-selected { filter: drop-shadow(0 0 6px rgba(200, 16, 46, .6)); z-index: 1000 !important; }
+.bcn-lhome { border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(26, 115, 232, .35); }
+.bcn-lpick { background: var(--brand-red); border: 3px solid #fff; border-radius: 50% 50% 50% 0; transform-origin: center; rotate: -45deg; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: grab; }
+.bcn-lpopup { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font: 500 13px/1.35 var(--font-body); }
+.bcn-lpopup a, .bcn-lpopup strong { font-weight: 600; color: var(--text-primary); }
+
+/* ---------- Actions on the incident report page (not printed) ---------- */
+.bcn-action-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; margin-bottom: 16px; }
+.bcn-action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.bcn-w-120 { width: 120px; }
+.bcn-box textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: vertical; font: inherit; padding: 10px 0; }
+/* Form fields on staff pages use the same sizes as elsewhere */
+.bcn-app { --a-field: 44px; --a-label-gap: 6px; }
+.bcn-app .bcn-field-label { margin: 0; font: 600 13px/16px var(--font-body); }
+.bcn-box:has(textarea) { height: auto; }

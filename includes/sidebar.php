@@ -16,6 +16,7 @@ $navGroups = [
         ['key' => 'users',     'label' => 'Users & Roles',    'href' => 'users.php',            'icon' => 'nav-users',   'tag' => 'Admin'],
     ],
 ];
+if ($currentUser['roleKey'] !== 'admin') unset($navGroups['ADMINISTRATION']);   // only admins manage users
 ?>
 <aside class="bcn-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="bcnSidebar" aria-label="Main navigation">
   <div class="bcn-brand">

@@ -4,85 +4,86 @@ require __DIR__ . '/../includes/auth.php';
 $activePage = 'users';
 $icons = '../assets/img/icons/';
 
-// Users & Roles is admin-only
+// Users & Roles is admin-only (the database checks this again in every procedure)
 $currentUser = require_admin();
+$adminId = $currentUser['id'];
+$tab = in_array($_GET['tab'] ?? '', ['resident', 'official', 'responder', 'admin', 'pending'], true) ? $_GET['tab'] : 'all';
+$here = 'users.php' . ($tab === 'all' ? '' : '?tab=' . $tab);
 
 // ---------- Actions (POST → redirect → GET) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $users  = users_all();
     $id     = (int) ($_POST['id'] ?? 0);
     $action = $_POST['action'] ?? '';
+    $name   = trim($_POST['name'] ?? 'The user');
     $flash  = null;
+    try {
+        if (!csrf_ok()) throw new UserError('Your session expired. Please try again.');
 
-    if (!hash_equals(csrf_token(), $_POST['csrf'] ?? '')) {
-        $flash = ['danger', 'Your session expired. Please try again.'];
-    } elseif ($action === 'verify' && isset($users[$id])) {
-        $users[$id]['account'] = 'verified';
-        $flash = ['success', $users[$id]['name'] . ' is now verified.'];
-    } elseif ($action === 'reject' && isset($users[$id])) {
-        $flash = ['secondary', $users[$id]['name'] . '’s account was rejected and removed.'];
-        unset($users[$id]);
-    } elseif ($action === 'role' && isset($users[$id], $roles[$_POST['role'] ?? ''])) {
-        if ($id === $currentUser['id']) {
-            $flash = ['warning', 'You can’t change your own role.'];
-        } else {
-            $users[$id]['role'] = $_POST['role'];
-            $flash = ['success', $users[$id]['name'] . ' is now ' . $roles[$_POST['role']] . '.'];
+        if ($action === 'verify') {
+            db_call('verify_user', ['p_admin_id' => $adminId, 'p_user_id' => $id]);
+            $flash = ['success', "$name is now verified."];
+        } elseif ($action === 'reject') {
+            db_call('reject_user', ['p_admin_id' => $adminId, 'p_user_id' => $id]);
+            $flash = ['secondary', "$name’s account was rejected and removed."];
+        } elseif ($action === 'role' && isset($roles[$_POST['role'] ?? ''])) {
+            db_call('set_user_role', ['p_admin_id' => $adminId, 'p_user_id' => $id, 'p_role' => $_POST['role']]);
+            $flash = ['success', "$name is now " . $roles[$_POST['role']] . '. The change was logged.'];
+        } elseif ($action === 'save') {
+            // Add a staff account, or edit anyone's details
+            [$val, $e] = read_person_form($_POST);
+            $val += ['id' => $id, 'position' => trim($_POST['position'] ?? ''),
+                     'email' => strtolower(trim($_POST['email'] ?? '')), 'role' => $_POST['role'] ?? ''];
+            if (!$id) {
+                $pw = (string) ($_POST['password'] ?? '');
+                if (!filter_var($val['email'], FILTER_VALIDATE_EMAIL)) $e['email'] = 'Enter a valid email address.';
+                if ($problem = password_problem($pw)) $e['password'] = $problem;
+                if (!in_array($val['role'], ['official', 'responder', 'admin'], true)) $e['role'] = 'Choose a role.';
+            }
+            if ($e) {
+                $_SESSION['bcn_user_form'] = ['val' => $val, 'errors' => $e];
+                throw new UserError('Please fix the highlighted fields.');
+            }
+            if ($id) {
+                db_call('update_user', ['p_actor_id' => $adminId, 'p_user_id' => $id] + person_args($val) + ['p_position' => $val['position']]);
+                $flash = ['success', 'Saved changes to ' . $val['first_name'] . ' ' . $val['last_name'] . '.'];
+            } else {
+                db_call('create_user', ['p_actor_id' => $adminId] + person_args($val) + [
+                    'p_email' => $val['email'], 'p_password_hash' => password_hash($pw, PASSWORD_DEFAULT),
+                    'p_role' => $val['role'], 'p_position' => $val['position'],
+                ]);
+                $flash = ['success', $val['first_name'] . ' ' . $val['last_name'] . ' was added as ' . $roles[$val['role']] . '. Give them their email and temporary password.'];
+            }
         }
-    } elseif ($action === 'save') {
-        $name     = trim($_POST['name'] ?? '');
-        $contact  = preg_replace('/\D/', '', $_POST['contact'] ?? '');
-        $role     = $_POST['role'] ?? '';
-        $position = trim($_POST['position'] ?? '');
-        if ($id === $currentUser['id'] && isset($users[$id])) $role = $users[$id]['role']; // own role is locked
-        if ($name === '' || strlen($contact) !== 11 || !isset($roles[$role]) || $position === '') {
-            $flash = ['danger', 'Please fill in every field. Contact number must be 11 digits (e.g. 09171234567).'];
-        } elseif ($id && isset($users[$id])) {
-            $users[$id] = array_merge($users[$id], compact('name', 'contact', 'role', 'position'));
-            $flash = ['success', 'Saved changes to ' . $name . '.'];
-        } else {
-            $newId = $users ? max(array_keys($users)) + 1 : 1;
-            // New officials/responders are added by the admin, so they start verified
-            $users[$newId] = ['id' => $newId, 'name' => $name, 'contact' => $contact, 'role' => $role, 'position' => $position, 'account' => 'verified', 'last_active' => '—'];
-            $flash = ['success', $name . ' was added as ' . $roles[$role] . '.'];
-        }
+    } catch (UserError $ex) {
+        $flash = ['danger', $ex->getMessage()];
+        if ($action === 'save' && !isset($_SESSION['bcn_user_form'])) $_SESSION['bcn_user_form'] = ['val' => $val ?? [], 'errors' => []];
     }
-
-    users_save($users);
     $_SESSION['bcn_flash'] = $flash;
-    header('Location: users.php' . (isset($_GET['tab']) ? '?tab=' . urlencode($_GET['tab']) : ''));
-    exit;
-}
-
-if (isset($_GET['reset'])) {               // users.php?reset — restore the sample data
-    unset($_SESSION['bcn_users']);
-    header('Location: users.php');
+    header('Location: ' . $here);
     exit;
 }
 
 $flash = $_SESSION['bcn_flash'] ?? null;
-unset($_SESSION['bcn_flash']);
+$form  = $_SESSION['bcn_user_form'] ?? null;   // re-open the form after an error
+unset($_SESSION['bcn_flash'], $_SESSION['bcn_user_form']);
 
 // ---------- Listing ----------
-$users = users_all();
+$counts = db_row('count_users');
 $tabs = [
-    'all'       => ['All users',  fn($u) => true],
-    'resident'  => ['Residents',  fn($u) => $u['role'] === 'resident'],
-    'official'  => ['Officials',  fn($u) => $u['role'] === 'official'],
-    'responder' => ['Responders', fn($u) => $u['role'] === 'responder'],
-    'admin'     => ['Admins',     fn($u) => $u['role'] === 'admin'],
-    'pending'   => ['Pending',    fn($u) => $u['account'] === 'pending'],
+    'all'       => ['All users',  $counts['all_users']],
+    'resident'  => ['Residents',  $counts['residents']],
+    'official'  => ['Officials',  $counts['officials']],
+    'responder' => ['Responders', $counts['responders']],
+    'admin'     => ['Admins',     $counts['admins']],
+    'pending'   => ['Pending',    $counts['pending']],
 ];
-$tab = array_key_exists($_GET['tab'] ?? '', $tabs) ? $_GET['tab'] : 'all';
-
-$list = array_values(array_filter($users, $tabs[$tab][1]));
-$pendingCount = count(array_filter($users, $tabs['pending'][1]));
+$pendingCount = (int) $counts['pending'];
 
 $perPage = 8;
-$total   = count($list);
+$total   = (int) $tabs[$tab][1];
 $pages   = max(1, (int) ceil($total / $perPage));
 $page    = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
-$visible = array_slice($list, ($page - 1) * $perPage, $perPage);
+$visible = db_rows('search_users', ['p_tab' => $tab, 'p_limit' => $perPage, 'p_offset' => ($page - 1) * $perPage]);
 
 $roleChip = [
     'admin'     => 'is-admin',
@@ -136,9 +137,9 @@ $roleChip = [
   <?php endif; ?>
 
   <nav class="bcn-tabs" aria-label="Filter users">
-    <?php foreach ($tabs as $key => [$label, $fn]): ?>
+    <?php foreach ($tabs as $key => [$label, $count]): ?>
       <a href="users.php<?= $key === 'all' ? '' : '?tab=' . $key ?>" class="bcn-tab<?= $tab === $key ? ' active' : '' ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>>
-        <?= e($label) ?> (<?= count(array_filter($users, $fn)) ?>)
+        <?= e($label) ?> (<?= number_format($count) ?>)
       </a>
     <?php endforeach; ?>
   </nav>
@@ -157,15 +158,18 @@ $roleChip = [
           </tr>
         </thead>
         <tbody>
-          <?php foreach ($visible as $u): $isSelf = $u['id'] === $currentUser['id']; ?>
+          <?php foreach ($visible as $u): $isSelf = $u['user_id'] === $adminId; $hidden = '<input type="hidden" name="csrf" value="' . csrf_token() . '"><input type="hidden" name="id" value="' . $u['user_id'] . '"><input type="hidden" name="name" value="' . e($u['full_name']) . '">'; ?>
             <tr>
               <td>
                 <span class="d-flex align-items-center gap-10">
-                  <span class="bcn-avatar-sm"><?= e(initials($u['name'])) ?></span>
-                  <span class="bcn-body-strong"><?= e($u['name']) ?></span>
+                  <span class="bcn-avatar-sm"><?= e(initials($u['full_name'])) ?></span>
+                  <span class="d-flex flex-column">
+                    <span class="bcn-body-strong"><?= e($u['full_name']) ?></span>
+                    <span class="bcn-caption text-secondary-bcn"><?= e($u['email']) ?></span>
+                  </span>
                 </span>
               </td>
-              <td><?= e(mask_contact($u['contact'])) ?></td>
+              <td><?= e(format_mobile($u['mobile_no'])) ?></td>
               <td>
                 <div class="dropdown">
                   <button type="button" class="bcn-role <?= $roleChip[$u['role']] ?>" data-bs-toggle="dropdown" aria-expanded="false"<?= $isSelf ? ' disabled title="You can’t change your own role"' : '' ?>>
@@ -176,10 +180,9 @@ $roleChip = [
                     <li><h6 class="dropdown-header">Change role</h6></li>
                     <?php foreach ($roles as $rKey => $rLabel): ?>
                       <li>
-                        <form method="post" action="users.php<?= $tab === 'all' ? '' : '?tab=' . $tab ?>">
-                          <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                        <form method="post" action="<?= e($here) ?>">
+                          <?= $hidden ?>
                           <input type="hidden" name="action" value="role">
-                          <input type="hidden" name="id" value="<?= $u['id'] ?>">
                           <input type="hidden" name="role" value="<?= $rKey ?>">
                           <button type="submit" class="dropdown-item<?= $rKey === $u['role'] ? ' active' : '' ?>"><?= e($rLabel) ?></button>
                         </form>
@@ -188,27 +191,26 @@ $roleChip = [
                   </ul>
                 </div>
               </td>
-              <td><?= e($u['position']) ?></td>
+              <td><?= e($u['role'] === 'resident' ? $u['purok_name'] : ($u['position'] ?? '—')) ?></td>
               <td>
                 <span class="d-inline-flex align-items-center gap-6">
-                  <span class="bcn-dot-8 <?= $u['account'] === 'pending' ? 'is-pending' : '' ?>"></span>
-                  <?= $u['account'] === 'pending' ? 'Pending verification' : 'Verified' ?>
+                  <span class="bcn-dot-8 <?= $u['account_status'] === 'pending' ? 'is-pending' : '' ?>"></span>
+                  <?= $u['account_status'] === 'pending' ? 'Pending verification' : 'Verified' ?>
                 </span>
               </td>
-              <td><?= e($u['last_active']) ?></td>
+              <td><?= e($u['last_active_at'] ? time_ago($u['last_active_at']) : 'Never') ?></td>
               <td class="text-end">
-                <?php if ($u['account'] === 'pending'): ?>
-                  <form method="post" action="users.php<?= $tab === 'all' ? '' : '?tab=' . $tab ?>" class="d-inline-flex align-items-center gap-10">
-                    <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
-                    <input type="hidden" name="id" value="<?= $u['id'] ?>">
-                    <button type="submit" name="action" value="reject" class="bcn-link-muted" onclick="return confirm('Reject <?= e(addslashes($u['name'])) ?>’s account?')">Reject</button>
+                <?php if ($u['account_status'] === 'pending'): ?>
+                  <form method="post" action="<?= e($here) ?>" class="d-inline-flex align-items-center gap-10">
+                    <?= $hidden ?>
+                    <button type="submit" name="action" value="reject" class="bcn-link-muted" data-confirm="Reject and remove <?= e($u['full_name']) ?>’s account?">Reject</button>
                     <button type="submit" name="action" value="verify" class="bcn-btn-verify">
                       <img src="<?= $icons ?>check-white-14.svg" width="14" height="14" alt="">Verify
                     </button>
                   </form>
                 <?php else: ?>
                   <button type="button" class="bcn-link-red" data-bs-toggle="modal" data-bs-target="#bcnUserModal" data-mode="edit"
-                          data-user='<?= e(json_encode(['id' => $u['id'], 'name' => $u['name'], 'contact' => $u['contact'], 'role' => $u['role'], 'position' => $u['position'], 'self' => $isSelf])) ?>'>Edit</button>
+                          data-user="<?= e(json_encode(['id' => $u['user_id']] + array_intersect_key($u, array_flip(['first_name', 'middle_name', 'last_name', 'gender', 'birth_date', 'mobile_no', 'purok_id', 'street', 'house_no', 'email', 'role', 'position'])))) ?>">Edit</button>
                 <?php endif; ?>
               </td>
             </tr>
@@ -222,7 +224,7 @@ $roleChip = [
 
     <footer class="bcn-table-footer">
       <p class="bcn-body text-secondary-bcn mb-0 flex-grow-1">
-        Showing <?= count($visible) ?> of <?= $total ?> users · Role changes are logged for accountability.
+        Showing <?= count($visible) ?> of <?= number_format($total) ?> users · Role changes are logged for accountability.
       </p>
       <?php if ($pages > 1): ?>
         <nav class="bcn-pager" aria-label="Pages">
@@ -238,68 +240,97 @@ $roleChip = [
   </section>
 </main>
 
-<!-- Add / edit user -->
-<div class="modal fade" id="bcnUserModal" tabindex="-1" aria-labelledby="bcnUserModalTitle" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <form class="modal-content bcn-modal" method="post" action="users.php<?= $tab === 'all' ? '' : '?tab=' . $tab ?>">
+<!-- Add / edit user. Adding creates official, responder or admin accounts (residents sign up themselves). -->
+<?php
+  $val    = $form['val'] ?? [];
+  $errors = $form['errors'] ?? [];
+  $editing = !empty($val['id']);
+  $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
+  $err = fn($k) => isset($errors[$k]) ? '<p class="bcn-field-error">' . e($errors[$k]) . '</p>' : '';
+?>
+<div class="modal fade" id="bcnUserModal" tabindex="-1" aria-labelledby="bcnUserModalTitle" aria-hidden="true"<?= $form ? ' data-reopen' : '' ?>>
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <form class="modal-content bcn-modal" method="post" action="<?= e($here) ?>" novalidate>
       <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
       <input type="hidden" name="action" value="save">
-      <input type="hidden" name="id" value="">
+      <input type="hidden" name="id" value="<?= e($val['id'] ?? '') ?>">
       <div class="modal-header border-0 pb-0">
-        <h2 class="bcn-h3 mb-0" id="bcnUserModalTitle">Add official / responder</h2>
+        <h2 class="bcn-h3 mb-0" id="bcnUserModalTitle"><?= $editing ? 'Edit user' : 'Add official / responder' ?></h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body d-flex flex-column gap-3">
-        <div>
-          <label class="bcn-field-label" for="fName">Full name</label>
-          <input class="form-control bcn-input" id="fName" name="name" required maxlength="80" placeholder="e.g. Kgd. Antonio Cruz">
-        </div>
-        <div>
-          <label class="bcn-field-label" for="fContact">Contact number</label>
-          <input class="form-control bcn-input" id="fContact" name="contact" required inputmode="numeric" pattern="0\d{3}\s?\d{3}\s?\d{4}" placeholder="0917 123 4567">
-        </div>
-        <div class="row g-3">
-          <div class="col-sm-5">
-            <label class="bcn-field-label" for="fRole">Role</label>
-            <select class="form-select bcn-input" id="fRole" name="role">
-              <option value="official">Official</option>
-              <option value="responder">Responder</option>
-              <option value="admin">Admin</option>
-              <option value="resident">Resident</option>
-            </select>
+        <?php $prefix = 'u'; require __DIR__ . '/../includes/person-fields.php'; ?>
+
+        <div class="bcn-auth-row">
+          <div class="bcn-field">
+            <label class="bcn-field-label" for="uEmail">Email (used to log in)</label>
+            <div class="bcn-box<?= $inv('email') ?>"><input type="email" id="uEmail" name="email" value="<?= e($val['email'] ?? '') ?>" autocomplete="off"<?= $editing ? ' readonly' : '' ?>></div>
+            <?= $err('email') ?>
           </div>
-          <div class="col-sm-7">
-            <label class="bcn-field-label" for="fPosition">Position / Purok</label>
-            <input class="form-control bcn-input" id="fPosition" name="position" required maxlength="60" placeholder="e.g. BPAT / Tanod">
+          <div class="bcn-field" data-new-only<?= $editing ? ' hidden' : '' ?>>
+            <label class="bcn-field-label" for="uPassword">Temporary password</label>
+            <div class="bcn-box<?= $inv('password') ?>"><input type="text" id="uPassword" name="password" maxlength="12" autocomplete="off" placeholder="8–12 letters, numbers, symbol"></div>
+            <?= $err('password') ?>
           </div>
         </div>
+
+        <div class="bcn-auth-row">
+          <div class="bcn-field" data-new-only<?= $editing ? ' hidden' : '' ?>>
+            <label class="bcn-field-label" for="uRole">Role</label>
+            <div class="bcn-box is-select<?= $inv('role') ?>"><select id="uRole" name="role">
+              <?php foreach (['official', 'responder', 'admin'] as $r): ?><option value="<?= $r ?>"<?= ($val['role'] ?? '') === $r ? ' selected' : '' ?>><?= $roles[$r] ?></option><?php endforeach; ?>
+            </select></div>
+            <?= $err('role') ?>
+          </div>
+          <div class="bcn-field">
+            <label class="bcn-field-label" for="uPosition">Position <span class="bcn-opt">(staff only)</span></label>
+            <div class="bcn-box"><input id="uPosition" name="position" value="<?= e($val['position'] ?? '') ?>" maxlength="100" placeholder="e.g. Kagawad, BPAT / Tanod"></div>
+          </div>
+        </div>
+        <p class="bcn-caption text-secondary-bcn mb-0">To change someone’s role, use the role button in the list. Every change is logged.</p>
       </div>
       <div class="modal-footer border-0 pt-0">
         <button type="button" class="bcn-link-muted me-2" data-bs-dismiss="modal">Cancel</button>
-        <button type="submit" class="bcn-btn-red" id="bcnUserSubmit">Add user</button>
+        <button type="submit" class="bcn-btn-red" id="bcnUserSubmit"><?= $editing ? 'Save changes' : 'Add user' ?></button>
       </div>
     </form>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/forms.js"></script>
 <script>
-  // Fill the modal for "Add" or "Edit"
-  document.getElementById('bcnUserModal').addEventListener('show.bs.modal', (ev) => {
-    const btn = ev.relatedTarget;
-    const form = ev.target.querySelector('form');
-    const edit = btn && btn.dataset.mode === 'edit';
-    const u = edit ? JSON.parse(btn.dataset.user) : { id: '', name: '', contact: '', role: 'official', position: '', self: false };
-    const f = form.elements;
-    f['id'].value = u.id;
-    f['name'].value = u.name;
-    f['contact'].value = u.contact;
-    f['role'].value = u.role;
-    f['role'].disabled = !!u.self;          // admins can't change their own role
-    f['position'].value = u.position;
-    document.getElementById('bcnUserModalTitle').textContent = edit ? 'Edit user' : 'Add official / responder';
-    document.getElementById('bcnUserSubmit').textContent = edit ? 'Save changes' : 'Add user';
-  });
+  (() => {
+    const modal = document.getElementById('bcnUserModal');
+    const form = modal.querySelector('form');
+
+    // "Add" empties the form; "Edit" fills it from the row (field names match the database columns)
+    modal.addEventListener('show.bs.modal', ev => {
+      const btn = ev.relatedTarget;
+      if (!btn) return;                       // re-opened after an error: keep what was typed
+      const edit = btn.dataset.mode === 'edit';
+      const u = edit ? JSON.parse(btn.dataset.user) : {};
+      form.reset();
+      form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+      form.querySelectorAll('.bcn-field-error').forEach(el => el.remove());
+      Array.from(form.elements).forEach(el => {
+        if (!el.name || ['csrf', 'action'].includes(el.name)) return;
+        let v = u[el.name] ?? '';
+        if (el.name === 'mobile_no' && v) v = v.replace(/^\+63/, '').replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+        el.value = v;
+      });
+      form.elements.email.readOnly = edit;
+      form.querySelectorAll('[data-new-only]').forEach(el => { el.hidden = edit; });
+      document.getElementById('bcnUserModalTitle').textContent = edit ? 'Edit user' : 'Add official / responder';
+      document.getElementById('bcnUserSubmit').textContent = edit ? 'Save changes' : 'Add user';
+    });
+    if (modal.hasAttribute('data-reopen')) bootstrap.Modal.getOrCreateInstance(modal).show();
+
+    // Ask before rejecting an account
+    document.querySelectorAll('[data-confirm]').forEach(btn => btn.addEventListener('click', ev => {
+      if (!confirm(btn.dataset.confirm)) ev.preventDefault();
+    }));
+  })();
 </script>
 </body>
 </html>

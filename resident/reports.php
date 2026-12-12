@@ -5,15 +5,16 @@ $currentUser = require_resident();
 
 $activePage = 'reports';
 $pageTitle = 'My Reports';
-$reports = resident_reports();
 
+// Tab => the status the database filters by ('open' = received or responding)
 $filters = [
-    'all'      => ['label' => 'All',      'match' => fn($r) => true],
-    'active'   => ['label' => 'Active',   'match' => fn($r) => $r['status'] !== 'resolved'],
-    'resolved' => ['label' => 'Resolved', 'match' => fn($r) => $r['status'] === 'resolved'],
+    'all'      => ['label' => 'All',      'status' => null],
+    'active'   => ['label' => 'Active',   'status' => 'open'],
+    'resolved' => ['label' => 'Resolved', 'status' => 'resolved'],
 ];
 $filter = isset($filters[$_GET['filter'] ?? '']) ? $_GET['filter'] : 'all';
-$shown = array_filter($reports, $filters[$filter]['match']);
+$mine  = ['p_user_id' => $currentUser['id']];
+$shown = db_rows('search_reports', $mine + ['p_status' => $filters[$filter]['status'], 'p_limit' => 50]);
 ?>
 <!doctype html>
 <html lang="en">
@@ -32,7 +33,7 @@ $shown = array_filter($reports, $filters[$filter]['match']);
     </div>
     <nav class="bcn-res-filter" aria-label="Filter reports">
       <?php foreach ($filters as $key => $f):
-          $count = count(array_filter($reports, $f['match'])); ?>
+          $count = db_value('count_reports', $mine + ['p_status' => $f['status']]); ?>
         <a href="reports.php<?= $key === 'all' ? '' : '?filter=' . $key ?>" class="bcn-res-filter-tab<?= $key === $filter ? ' active' : '' ?>"<?= $key === $filter ? ' aria-current="page"' : '' ?>><?= e($f['label']) ?> (<?= $count ?>)</a>
       <?php endforeach; ?>
     </nav>
@@ -43,16 +44,16 @@ $shown = array_filter($reports, $filters[$filter]['match']);
       <span>REPORT</span><span>REPORT ID</span><span>DATE SENT</span><span>STATUS</span><span></span>
     </div>
     <?php foreach ($shown as $r): ?>
-      <a href="report.php?id=<?= e($r['id']) ?>" class="bcn-res-row">
+      <a href="report.php?id=<?= $r['report_id'] ?>" class="bcn-res-row">
         <span class="bcn-res-row-report">
-          <span class="bcn-res-type is-<?= e($r['type']) ?>"><?= icon('type-' . $r['type'], 22) ?></span>
+          <span class="bcn-res-type is-<?= e($r['incident_type']) ?>"><?= icon('type-' . $r['incident_type'], 22) ?></span>
           <span class="d-flex flex-column min-w-0">
-            <span class="bcn-body-strong"><?= e($incidentTypes[$r['type']]['label']) ?></span>
-            <span class="bcn-caption text-secondary-bcn text-truncate"><?= e($r['purok'] . ($r['landmark'] ? ' · ' . $r['landmark'] : '')) ?></span>
+            <span class="bcn-body-strong"><?= e($incidentTypes[$r['incident_type']]['label']) ?></span>
+            <span class="bcn-caption text-secondary-bcn text-truncate"><?= e($r['purok_name']) ?></span>
           </span>
         </span>
-        <span class="bcn-body-strong col-id">#<?= e($r['id']) ?></span>
-        <span class="bcn-body text-secondary-bcn col-date"><?= e(sent_label($r['sent_at'])) ?></span>
+        <span class="bcn-body-strong col-id">#<?= e($r['report_code']) ?></span>
+        <span class="bcn-body text-secondary-bcn col-date"><?= e(fmt_full($r['created_at'])) ?></span>
         <span><span class="bcn-badge is-<?= e($r['status']) ?>"><span class="bcn-badge-dot"></span><span class="bcn-badge-text"><?= e($statusLabels[$r['status']]) ?></span></span></span>
         <span class="col-arrow text-secondary-bcn"><?= icon('chevron-right', 20) ?></span>
       </a>

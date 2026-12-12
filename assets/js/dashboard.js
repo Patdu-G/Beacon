@@ -1,73 +1,32 @@
-// BEACON — Live Dashboard interactions
+// BEACON — Live Dashboard: links the live list with the map, and runs the clock
 (() => {
-  const feed = document.getElementById('bcnFeed');
-  const items = Array.from(feed.querySelectorAll('.bcn-feed-item'));
-  const pins = Array.from(document.querySelectorAll('.bcn-pin'));
-  const pulse = document.getElementById('bcnPulse');
-  const popover = document.getElementById('bcnPopover');
-  const popTitle = document.getElementById('bcnPopTitle');
-  const popMeta = document.getElementById('bcnPopMeta');
-  const popBadge = document.getElementById('bcnPopBadge');
+  const items = Array.from(document.querySelectorAll('#bcnFeed .bcn-feed-item'));
+  const mapBox = document.getElementById('bcnMap');
 
-  const STATUS_TEXT = { received: 'RECEIVED', responding: 'RESPONDING', resolved: 'RESOLVED' };
-
-  // ---- Select an incident: highlight feed row, pin, pulse and popover ----
-  function select(id) {
-    const item = items.find(el => el.dataset.incident === id);
-    if (!item) return;
-
-    items.forEach(el => el.classList.toggle('is-active', el === item));
-    pins.forEach(el => el.classList.toggle('is-selected', el.dataset.incident === id));
-
-    const { typeLabel, purok, reporter, time, status, x, y } = item.dataset;
-    const onMap = x !== undefined;
-
-    pulse.hidden = !onMap;
-    popover.hidden = !onMap;
-    if (!onMap) return;
-
-    pulse.className = `bcn-pulse is-${item.dataset.type}`;
-    pulse.style.left = `${x}px`;
-    pulse.style.top = `${y}px`;
-
-    popTitle.textContent = `${typeLabel} · ${purok}`;
-    popMeta.textContent = `${reporter} · ${time}`;
-    popBadge.className = `bcn-badge is-${status}`;
-    popBadge.querySelector('.bcn-badge-text').textContent = STATUS_TEXT[status];
-
-    // Card sits to the right of the pin (Figma: +35px from tip, 94px above it).
-    // Flip to the left if it would run off the map.
-    const map = document.getElementById('bcnMap');
-    let left = Number(x) + 35;
-    if (left + popover.offsetWidth > map.clientWidth - 8) left = Number(x) - 35 - popover.offsetWidth;
-    popover.style.left = `${Math.max(8, left)}px`;
-    popover.style.top = `${Math.max(8, Number(y) - 94)}px`;
+  // Point at a row → show its pin on the map
+  function showPin(id) {
+    const api = window.bcnMaps && window.bcnMaps.bcnMap;
+    const marker = api && api.markers[id];
+    Object.values(api ? api.markers : {}).forEach(m => m.getElement() && m.getElement().classList.toggle('is-selected', m === marker));
+    if (marker) marker.openPopup();
   }
-
-  items.forEach(el => el.addEventListener('click', () => select(el.dataset.incident)));
-  pins.forEach(el => el.addEventListener('click', () => select(el.dataset.incident)));
-
-  const initial = items.find(el => el.classList.contains('is-active')) || items[0];
-  if (initial) select(initial.dataset.incident);
-
-  // ---- Search: filter the live feed ----
-  const search = document.getElementById('bcnSearch');
-  const empty = document.getElementById('bcnFeedEmpty');
-  search.addEventListener('input', () => {
-    const q = search.value.trim().toLowerCase();
-    let shown = 0;
-    items.forEach(el => {
-      const hay = [el.dataset.incident, el.dataset.typeLabel, el.dataset.purok, el.dataset.reporter, el.dataset.status]
-        .join(' ').toLowerCase();
-      const match = !q || hay.includes(q);
-      el.classList.toggle('d-none', !match);
-      if (match) shown++;
-    });
-    empty.classList.toggle('d-none', shown > 0);
+  items.forEach(el => {
+    el.addEventListener('mouseenter', () => showPin(el.dataset.pin));
+    el.addEventListener('focus', () => showPin(el.dataset.pin));
   });
 
-  // The hall alarm has no control here: it keeps ringing until a responder
-  // accepts the incident (status → responding), which the server reflects on reload.
+  // Click a pin → highlight its row in the list
+  if (mapBox) mapBox.addEventListener('bcn:pin', ev => {
+    items.forEach(el => el.classList.toggle('is-active', el.dataset.report === String(ev.detail)));
+    const row = items.find(el => el.dataset.report === String(ev.detail));
+    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  // Start with the newest report's pin open (maps are built after this script, so wait for the page)
+  window.addEventListener('load', () => {
+    const active = items.find(el => el.classList.contains('is-active'));
+    if (active) showPin(active.dataset.pin);
+  });
 
   // ---- Live clock (Asia/Manila) ----
   const clock = document.getElementById('bcnClock');

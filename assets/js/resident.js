@@ -10,6 +10,7 @@
     const photo = document.getElementById('bcnPhoto');
     const photoLabel = document.getElementById('bcnPhotoLabel');
     const photoError = document.getElementById('bcnPhotoError');
+    const photoRemove = document.getElementById('bcnPhotoRemove');
     const submit = document.getElementById('bcnSosSubmit');
     const gpsText = document.getElementById('bcnGpsText');
     const maxPhoto = 5 * 1024 * 1024;
@@ -23,8 +24,7 @@
       title.textContent = btn.dataset.title;
       note.placeholder = btn.dataset.placeholder;
       note.value = '';
-      photo.value = '';
-      photoLabel.textContent = 'Add a photo (optional)';
+      clearPhoto();
       photoError.hidden = true;
       sosModal.querySelectorAll('[data-icon]').forEach(function (el) { el.hidden = el.dataset.icon !== type; });
       locate();
@@ -55,12 +55,23 @@
       if (ev.detail.accuracy === null) gpsText.textContent = 'Pin placed by you';
     });
 
+    // Choosing a photo shows its name and a "Remove photo" button; removing it sends the report without one
+    function clearPhoto() {
+      photo.value = '';
+      photoLabel.textContent = 'Add a photo (optional)';
+      photoRemove.hidden = true;
+    }
     photo.addEventListener('change', function () {
       const file = photo.files[0];
       const ok = !file || (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= maxPhoto);
       photoError.hidden = ok;
-      if (!ok) { photo.value = ''; }
-      photoLabel.textContent = file && ok ? 'Photo: ' + file.name : 'Add a photo (optional)';
+      if (!file || !ok) return clearPhoto();
+      photoLabel.textContent = 'Photo: ' + file.name;
+      photoRemove.hidden = false;
+    });
+    photoRemove.addEventListener('click', function () {
+      clearPhoto();
+      photoError.hidden = true;
     });
 
     form.addEventListener('submit', function () {

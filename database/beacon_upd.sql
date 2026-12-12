@@ -37,7 +37,7 @@ CREATE TABLE users (
     birth_date              date         NOT NULL,
     mobile_no               varchar(13)  NOT NULL,
     purok_id                integer      NOT NULL,
-    street                  varchar(150) NOT NULL,
+    street                  varchar(150),          -- optional (not asked at sign-up)
     house_no                integer      NOT NULL,
     home_latitude           numeric(10,7),
     home_longitude          numeric(10,7),
@@ -60,7 +60,6 @@ CREATE TABLE users (
     -- Required text cannot be only spaces
     CONSTRAINT ck_users_required_text CHECK (
         btrim(first_name) <> '' AND btrim(last_name) <> ''
-        AND btrim(street) <> ''
         AND btrim(password_hash) <> ''
     ),
     CONSTRAINT ck_users_house_no CHECK (house_no BETWEEN 1 AND 999),
@@ -1268,7 +1267,7 @@ BEGIN
     NEW.first_name  := upper(btrim(regexp_replace(NEW.first_name, '\s+', ' ', 'g')));
     NEW.middle_name := upper(nullif(btrim(regexp_replace(NEW.middle_name, '\s+', ' ', 'g')), ''));
     NEW.last_name   := upper(btrim(regexp_replace(NEW.last_name, '\s+', ' ', 'g')));
-    NEW.street      := upper(btrim(regexp_replace(NEW.street, '\s+', ' ', 'g')));
+    NEW.street      := upper(nullif(btrim(regexp_replace(NEW.street, '\s+', ' ', 'g')), ''));
     NEW.email       := lower(btrim(NEW.email));
     NEW.position    := upper(nullif(btrim(NEW.position), ''));
     NEW.emergency_contact_name := upper(nullif(btrim(NEW.emergency_contact_name), ''));

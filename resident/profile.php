@@ -153,7 +153,7 @@ $home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float)
       <span class="bcn-res-modal-icon is-lock"><?= icon('auth-lock', 30) ?></span>
       <div class="d-flex flex-column gap-2">
         <h2 class="bcn-res-modal-title" id="bcnPasswordTitle">Change password</h2>
-        <p class="bcn-res-modal-text">Use 8–12 characters with letters, numbers and a symbol.</p>
+        <p class="bcn-res-modal-text">Use at least 8 characters with letters, numbers and a symbol.</p>
       </div>
       <div class="bcn-field">
         <label class="bcn-field-label" for="pwCurrent">Current password</label>
@@ -162,12 +162,12 @@ $home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float)
       </div>
       <div class="bcn-field">
         <label class="bcn-field-label" for="pwNew">New password</label>
-        <div class="bcn-box<?= $inv('password') ?>"><input type="password" id="pwNew" name="password" maxlength="12" autocomplete="new-password" required></div>
+        <div class="bcn-box<?= $inv('password') ?>"><input type="password" id="pwNew" name="password" autocomplete="new-password" required></div>
         <?= $err('password') ?>
       </div>
       <div class="bcn-field">
         <label class="bcn-field-label" for="pwConfirm">Confirm new password</label>
-        <div class="bcn-box<?= $inv('password_confirm') ?>"><input type="password" id="pwConfirm" name="password_confirm" maxlength="12" autocomplete="new-password" required></div>
+        <div class="bcn-box<?= $inv('password_confirm') ?>"><input type="password" id="pwConfirm" name="password_confirm" autocomplete="new-password" required></div>
         <?= $err('password_confirm') ?>
       </div>
       <div class="bcn-res-modal-actions">

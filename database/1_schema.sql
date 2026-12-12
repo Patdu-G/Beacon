@@ -31,7 +31,7 @@ CREATE TABLE users (
     birth_date              date         NOT NULL,
     mobile_no               varchar(13)  NOT NULL,
     purok_id                integer      NOT NULL,
-    street                  varchar(150) NOT NULL,
+    street                  varchar(150),          -- optional (not asked at sign-up)
     house_no                varchar(50)  NOT NULL,
     home_latitude           numeric(10,7),
     home_longitude          numeric(10,7),
@@ -54,7 +54,7 @@ CREATE TABLE users (
     -- Required text cannot be only spaces
     CONSTRAINT ck_users_required_text CHECK (
         btrim(first_name) <> '' AND btrim(last_name) <> ''
-        AND btrim(street) <> '' AND btrim(house_no) <> ''
+        AND btrim(house_no) <> ''
         AND btrim(password_hash) <> ''
     ),
     CONSTRAINT ck_users_gender CHECK (gender IN ('Male', 'Female')),

@@ -17,9 +17,9 @@
   const pw2 = document.getElementById('passwordConfirm');
   const bar = document.getElementById('bcnMeterBar');
   const hint = document.getElementById('bcnPwHint');
-  const HINT = '8–12 characters with letters, numbers and a symbol';
+  const HINT = 'At least 8 characters with letters, numbers and a symbol';
   function rate(v) {
-    const checks = [v.length >= 8 && v.length <= 12, /[A-Za-z]/.test(v), /\d/.test(v), /[^A-Za-z\d]/.test(v)];
+    const checks = [v.length >= 8, /[A-Za-z]/.test(v), /\d/.test(v), /[^A-Za-z\d]/.test(v)];
     return checks.filter(Boolean).length;
   }
   function update() {

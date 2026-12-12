@@ -96,7 +96,7 @@ $incidentPins = array_map(fn($i) => [
           <p class="bcn-caption text-secondary-bcn mb-0">You get alerts for emergencies inside the circle (<?= $radius ?> m). <?= $incidentPins ? count($incidentPins) . ' open ' . (count($incidentPins) === 1 ? 'emergency' : 'emergencies') . ' in the barangay shown on the map.' : 'No open emergencies right now.' ?></p>
         </div>
         <?= $home ? map_tag('bcnHomeMap', ['home' => $home, 'circle' => ['lat' => $home[0], 'lng' => $home[1], 'r' => $radius], 'pins' => $incidentPins, 'fit' => true]) : map_tag('bcnHomeMap', ['pins' => $incidentPins, 'fit' => true]) ?>
-        <p class="bcn-res-address"><?= icon('map-pin-gray', 18) ?><?= e($currentUser['house_no'] . ' ' . $currentUser['street'] . ', ' . $currentUser['purok'] . ', Brgy. Wawa') ?></p>
+        <p class="bcn-res-address"><?= icon('map-pin-gray', 18) ?><?= e(trim($currentUser['house_no'] . ' ' . ($currentUser['street'] ?? '')) . ', ' . $currentUser['purok'] . ', Brgy. Wawa') ?></p>
         <?php if (!$home): ?><a href="profile.php" class="bcn-link-red">Pin your home to get nearby alerts</a><?php endif; ?>
       </section>
     </aside>
@@ -145,6 +145,7 @@ $incidentPins = array_map(fn($i) => [
         <?= icon('camera', 20) ?><span id="bcnPhotoLabel">Add a photo (optional)</span>
         <input type="file" id="bcnPhoto" name="photo" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
       </label>
+      <button type="button" class="bcn-link-muted align-self-center" id="bcnPhotoRemove" hidden>Remove photo</button>
       <p class="bcn-field-error" id="bcnPhotoError" hidden>Choose a JPG, PNG or WebP photo up to 5 MB.</p>
 
       <div class="bcn-res-modal-actions">

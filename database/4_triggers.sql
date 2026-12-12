@@ -14,7 +14,7 @@ BEGIN
     NEW.first_name  := upper(btrim(regexp_replace(NEW.first_name, '\s+', ' ', 'g')));
     NEW.middle_name := upper(nullif(btrim(regexp_replace(NEW.middle_name, '\s+', ' ', 'g')), ''));
     NEW.last_name   := upper(btrim(regexp_replace(NEW.last_name, '\s+', ' ', 'g')));
-    NEW.street      := upper(btrim(regexp_replace(NEW.street, '\s+', ' ', 'g')));
+    NEW.street      := upper(nullif(btrim(regexp_replace(NEW.street, '\s+', ' ', 'g')), ''));
     NEW.email       := lower(btrim(NEW.email));
     NEW.position    := upper(nullif(btrim(NEW.position), ''));
     NEW.emergency_contact_name := upper(nullif(btrim(NEW.emergency_contact_name), ''));

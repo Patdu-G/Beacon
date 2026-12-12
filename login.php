@@ -189,19 +189,19 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
           <div class="bcn-field">
             <label class="bcn-field-label" for="signupPassword">Password <span class="bcn-req">*</span></label>
             <div class="bcn-box<?= $inv('password') ?>">
-              <input type="password" id="signupPassword" name="password" autocomplete="new-password" maxlength="12" required>
+              <input type="password" id="signupPassword" name="password" autocomplete="new-password" required>
               <button type="button" class="bcn-eye" data-toggle-password="signupPassword" aria-label="Show password"><img src="<?= $icons ?>auth-eye.svg" width="18" height="18" alt=""></button>
             </div>
           </div>
           <div class="bcn-field">
             <label class="bcn-field-label" for="passwordConfirm">Confirm password <span class="bcn-req">*</span></label>
-            <div class="bcn-box<?= $inv('password_confirm') ?>"><input type="password" id="passwordConfirm" name="password_confirm" autocomplete="new-password" maxlength="12" required></div>
+            <div class="bcn-box<?= $inv('password_confirm') ?>"><input type="password" id="passwordConfirm" name="password_confirm" autocomplete="new-password" required></div>
             <?= $err('password_confirm') ?>
           </div>
         </div>
 
         <div class="bcn-meter" aria-hidden="true"><span id="bcnMeterBar"></span></div>
-        <p class="bcn-caption mb-0<?= isset($errors['password']) ? ' text-danger' : ' text-secondary-bcn' ?>" id="bcnPwHint"><?= e($errors['password'] ?? '8–12 characters with letters, numbers and a symbol') ?></p>
+        <p class="bcn-caption mb-0<?= isset($errors['password']) ? ' text-danger' : ' text-secondary-bcn' ?>" id="bcnPwHint"><?= e($errors['password'] ?? 'At least 8 characters with letters, numbers and a symbol') ?></p>
 
         <button type="submit" class="bcn-btn-red w-100 bcn-auth-submit">Create account <img src="<?= $icons ?>arrow-right-white.svg" width="18" height="18" alt=""></button>
       </form>

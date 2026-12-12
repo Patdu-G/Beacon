@@ -161,7 +161,7 @@ function read_person_form(array $in): array
         'birth_date'     => $in['birth_date'] ?? '',
         'mobile_no'      => mobile_for_db($in['mobile_no'] ?? ''),
         'purok_id'       => (int) ($in['purok_id'] ?? 0),
-        'street'         => trim($in['street'] ?? ''),
+        'street'         => trim($in['street'] ?? '') ?: null,   // optional
         'house_no'       => trim((string) ($in['house_no'] ?? '')),
         'home_latitude'  => is_numeric($in['home_latitude'] ?? null) ? (float) $in['home_latitude'] : null,
         'home_longitude' => is_numeric($in['home_longitude'] ?? null) ? (float) $in['home_longitude'] : null,
@@ -175,7 +175,6 @@ function read_person_form(array $in): array
     elseif ($birth > new DateTime('-12 years today')) $e['birth_date'] = 'You must be at least 12 years old to register.';
     if (!preg_match('/^\+639\d{9}$/', $val['mobile_no'])) $e['mobile_no'] = 'Enter a 10-digit mobile number starting with 9.';
     if (!isset(puroks()[$val['purok_id']])) $e['purok_id'] = 'Select the purok.';
-    if ($val['street'] === '')   $e['street']   = 'Enter the street.';
     if (!preg_match('/^[0-9]{1,3}$/', $val['house_no']) || (int) $val['house_no'] < 1) {
         $e['house_no'] = 'Enter the house number using numbers only, up to 3 digits.';
     } else {
@@ -196,9 +195,9 @@ function person_args(array $val): array
 
 function password_problem(string $pw): ?string
 {
-    $ok = strlen($pw) >= 8 && strlen($pw) <= 12
+    $ok = strlen($pw) >= 8
         && preg_match('/[A-Za-z]/', $pw) && preg_match('/\d/', $pw) && preg_match('/[^A-Za-z\d]/', $pw);
-    return $ok ? null : 'Use 8–12 characters with letters, numbers and a symbol.';
+    return $ok ? null : 'Use at least 8 characters with letters, numbers and a symbol.';
 }
 
 function save_photo(?array $file): ?string

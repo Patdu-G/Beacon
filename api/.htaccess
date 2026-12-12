@@ -1,0 +1,11 @@
+# Pass the Authorization header through to PHP (some Apache setups drop it)
+CGIPassAuth On
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
+# Shared code is not an endpoint
+<Files "_bootstrap.php">
+  Require all denied
+</Files>

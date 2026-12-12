@@ -1,8 +1,3 @@
-/* BEACON — keeps open pages up to date.
- * Every 10 seconds it asks updates.php whether anything new happened for this person
- * (a new report, a status change, a new alert). If so, the page reloads,
- * unless the person is typing or has a pop-up open; then it waits.
- */
 (() => {
   const URL = document.currentScript.dataset.url;
   let known = null;
@@ -21,7 +16,7 @@
       const { marker } = await res.json();
       if (known === null) { known = marker; return; }
       if (marker !== known && !busy()) location.reload();
-    } catch (e) { /* offline for a moment: try again next time */ }
+    } catch (e) { }
   }
   check();
   setInterval(check, 10000);

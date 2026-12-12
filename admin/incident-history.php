@@ -10,7 +10,6 @@ $filters = history_filters($_GET);
 $args    = filter_args($filters);
 $presets = date_presets();
 
-// The database does the searching, filtering and counting; we only ask for one page
 $perPage = 9;
 $total   = (int) db_value('count_reports', $args);
 $pages   = max(1, (int) ceil($total / $perPage));
@@ -22,7 +21,7 @@ $visible = db_rows('search_reports', $args + ['p_limit' => $perPage, 'p_offset' 
 $monthCount = (int) db_value('count_reports', ['p_from' => $monthFrom, 'p_to' => $monthTo]);
 
 $history_url = fn(array $override = []) => 'incident-history.php' . filter_query($filters, $override);
-$printLimit  = 200;   // printing more than this at once is too heavy for a browser
+$printLimit  = 200;
 ?>
 <!doctype html>
 <html lang="en">
@@ -60,7 +59,6 @@ $printLimit  = 200;   // printing more than this at once is too heavy for a brow
     </div>
   </header>
 
-  <!-- Filters (GET form; JS submits on change) -->
   <form class="bcn-filters" method="get" action="incident-history.php" id="bcnFilters">
     <label class="bcn-search bcn-w-260">
       <img src="<?= $icons ?>search.svg" width="18" height="18" alt="">
@@ -112,7 +110,6 @@ $printLimit  = 200;   // printing more than this at once is too heavy for a brow
     <noscript><button type="submit" class="bcn-btn-outline-red">Apply</button></noscript>
   </form>
 
-  <!-- Table -->
   <section class="bcn-table-card">
     <div class="bcn-table-scroll">
       <table class="bcn-table">
@@ -175,17 +172,14 @@ $printLimit  = 200;   // printing more than this at once is too heavy for a brow
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
-  // Submit filters on change; search submits after a short pause
   (() => {
     const form = document.getElementById('bcnFilters');
     form.querySelectorAll('select').forEach(s => s.addEventListener('change', () => form.submit()));
     const q = form.querySelector('input[name="q"]');
     let t;
     q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => form.submit(), 500); });
-    // keep the cursor in the search box after reload
     if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 
-    // Whole row opens the incident report (links/buttons inside keep their own behavior)
     document.querySelectorAll('tr[data-href]').forEach(tr => tr.addEventListener('click', ev => {
       if (ev.target.closest('a, button')) return;
       if (ev.ctrlKey || ev.metaKey) window.open(tr.dataset.href, '_blank');

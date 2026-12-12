@@ -46,7 +46,7 @@ TO beacon_app, beacon_readonly;
 GRANT EXECUTE ON FUNCTION
     get_hotlines, get_login, get_user, search_users, count_users,
     get_live_reports, find_similar_reports, get_dashboard_counts,
-    get_notifications, get_alerts, get_change_marker
+    get_notifications, get_alerts, get_active_incidents, get_change_marker
 TO beacon_app;
 
 -- Every change the website makes

@@ -456,6 +456,26 @@ AS $$
     LIMIT 10;
 $$;
 
+-- Resident home map: every open emergency in the barangay, so residents
+-- know what is happening outside. Repeats are left out. No reporter
+-- name, description or photo. Empty until the account is verified.
+CREATE OR REPLACE FUNCTION get_active_incidents(p_user_id integer)
+RETURNS TABLE (report_id integer, incident_type text, purok_name text,
+               latitude numeric, longitude numeric, distance_m integer,
+               status text, created_at timestamptz, is_mine boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+AS $$
+    SELECT r.report_id, r.incident_type, p.name, r.latitude, r.longitude,
+           distance_m(me.home_latitude, me.home_longitude, r.latitude, r.longitude),
+           r.status, r.created_at, r.user_id = me.user_id
+    FROM users me
+    JOIN reports r ON r.status <> 'resolved' AND r.main_report_id IS NULL
+    JOIN puroks  p ON p.purok_id = r.purok_id
+    WHERE me.user_id = p_user_id AND me.account_status = 'verified'
+    ORDER BY r.created_at DESC
+    LIMIT 50;
+$$;
+
 -- A short text that changes when something new happens for this
 -- person. Open pages check it every few seconds and reload if it changed.
 CREATE OR REPLACE FUNCTION get_change_marker(p_user_id integer)

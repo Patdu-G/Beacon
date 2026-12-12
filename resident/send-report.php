@@ -1,9 +1,4 @@
 <?php
-/**
- * Receives an emergency report from the pop-up on Home and saves it with
- * the create_report procedure. The database then notifies the barangay
- * and the neighbours within 500 m (trigger trg_reports_notify_new).
- */
 require __DIR__ . '/../includes/resident-data.php';
 require __DIR__ . '/../includes/auth.php';
 $currentUser = require_resident();

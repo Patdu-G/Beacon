@@ -6,7 +6,6 @@ $currentUser = require_resident();
 $activePage = 'reports';
 $pageTitle = 'My Reports';
 
-// Tab => the status the database filters by ('open' = received or responding)
 $filters = [
     'all'      => ['label' => 'All',      'status' => null],
     'active'   => ['label' => 'Active',   'status' => 'open'],

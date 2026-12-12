@@ -1,8 +1,6 @@
-/* BEACON — resident web pages */
 (function () {
   'use strict';
 
-  // ---------- Emergency confirm modal (RW-02) ----------
   const sosModal = document.getElementById('bcnSosModal');
   if (sosModal) {
     const form = document.getElementById('bcnSosForm');
@@ -16,7 +14,6 @@
     const gpsText = document.getElementById('bcnGpsText');
     const maxPhoto = 5 * 1024 * 1024;
 
-    // Fill the modal for the button that opened it
     sosModal.addEventListener('show.bs.modal', function (event) {
       const btn = event.relatedTarget;
       if (!btn) return;
@@ -33,7 +30,6 @@
       locate();
     });
 
-    // Where is the emergency? Start with GPS; if GPS is off, start at home. The pin can be dragged.
     const sosMap = document.getElementById('bcnSosMap');
     function locate() {
       const map = window.bcnMaps && window.bcnMaps.bcnSosMap;
@@ -67,20 +63,17 @@
       photoLabel.textContent = file && ok ? 'Photo: ' + file.name : 'Add a photo (optional)';
     });
 
-    // Stop double sends
     form.addEventListener('submit', function () {
       submit.disabled = true;
       submit.textContent = 'Sending…';
     });
   }
 
-  // ---------- Report sent (RW-03) ----------
   const sentModal = document.getElementById('bcnSentModal');
   if (sentModal && window.bootstrap) {
     bootstrap.Modal.getOrCreateInstance(sentModal).show();
   }
 
-  // ---------- Notifications: mark all as read ----------
   const markRead = document.getElementById('bcnMarkRead');
   if (markRead) {
     markRead.addEventListener('click', function () {
@@ -94,11 +87,9 @@
   }
 })();
 
-/* Profile page */
 (function () {
   'use strict';
 
-  // Re-open the password dialog when the server sent back errors
   if (document.body.hasAttribute('data-open-password') && window.bootstrap) {
     bootstrap.Modal.getOrCreateInstance(document.getElementById('bcnPasswordModal')).show();
   }

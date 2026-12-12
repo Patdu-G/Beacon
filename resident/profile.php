@@ -7,7 +7,6 @@ $activePage = 'profile';
 $pageTitle  = 'Profile';
 $uid = $currentUser['id'];
 
-// ---------- POST: save details / password (then back to this page with a message) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $flash = ['errors' => [], 'old' => []];
@@ -57,11 +56,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-// ---------- GET ----------
 $flash  = $_SESSION['bcn_profile_flash'] ?? [];
 unset($_SESSION['bcn_profile_flash']);
 $errors = $flash['errors'] ?? [];
-$val    = ($flash['old'] ?? []) ?: $currentUser;   // after an error, show what the person typed
+$val    = ($flash['old'] ?? []) ?: $currentUser;
 
 $err = fn($k) => isset($errors[$k]) ? '<p class="bcn-field-error">' . e($errors[$k]) . '</p>' : '';
 $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
@@ -109,7 +107,6 @@ $home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float)
     </aside>
 
     <div class="d-flex flex-column gap-4">
-      <!-- Personal information -->
       <form method="post" action="profile.php" class="bcn-card bcn-res-card" novalidate>
         <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
         <input type="hidden" name="action" value="details">
@@ -130,7 +127,7 @@ $home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float)
         <div class="bcn-auth-row">
           <div class="bcn-field">
             <label class="bcn-field-label" for="pEName">Name and relationship</label>
-            <div class="bcn-box"><input id="pEName" name="emergency_contact_name" value="<?= e($val['emergency_contact_name'] ?? '') ?>" maxlength="150" placeholder="e.g. Maria Dela Cruz (mother)"></div>
+            <div class="bcn-box"><input id="pEName" name="emergency_contact_name" class="bcn-upper" value="<?= e($val['emergency_contact_name'] ?? '') ?>" maxlength="150" placeholder="e.g. Maria Dela Cruz (mother)"></div>
           </div>
           <div class="bcn-field">
             <label class="bcn-field-label" for="pEContact">Mobile number</label>
@@ -148,7 +145,6 @@ $home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float)
   </div>
 </main>
 
-<!-- Change password -->
 <div class="modal fade" id="bcnPasswordModal" tabindex="-1" aria-labelledby="bcnPasswordTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered bcn-res-dialog">
     <form method="post" action="profile.php" class="modal-content bcn-res-modal" novalidate>

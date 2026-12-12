@@ -8,7 +8,6 @@ $icons = '../assets/img/icons/';
 $root  = '../';
 $me    = $currentUser['id'];
 
-// ---------- POST: link a repeat, or a responder's accept / arrived / resolve ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int) ($_POST['report_id'] ?? 0);
     try {
@@ -19,8 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $msg = 'Joined to the earlier report. Its responder and status now apply to this one too.';
                 break;
             case 'accept':
-                $eta = trim($_POST['eta_minutes'] ?? '');
-                db_call('accept_report', ['p_responder_id' => $me, 'p_report_id' => $id, 'p_eta_minutes' => $eta === '' ? null : (int) $eta]);
+                $etaH = trim($_POST['eta_hours'] ?? '');
+                $etaM = trim($_POST['eta_mins'] ?? '');
+                if ($etaH !== '' && !preg_match('/^\d{1,2}$/', $etaH) || $etaM !== '' && !preg_match('/^\d{1,2}$/', $etaM) || (int) $etaH > 23 || (int) $etaM > 59) {
+                    throw new UserError('Enter the arrival time as 0–23 hours and 0–59 minutes.');
+                }
+                $eta = ($etaH === '' && $etaM === '') ? null : (int) $etaH * 60 + (int) $etaM;
+                db_call('accept_report', ['p_responder_id' => $me, 'p_report_id' => $id, 'p_eta_minutes' => $eta]);
                 $msg = 'You accepted this report. The resident was told you are on the way.';
                 break;
             case 'arrived':
@@ -52,7 +56,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-// ?id=142 → one report · ?all=1 (+ the Incident History filters) → the reports in that list
 $all = isset($_GET['all']);
 $printLimit = 200;
 if ($all) {
@@ -113,7 +116,6 @@ $title = $all ? 'Incident reports (' . count($reports) . ')' : 'Incident report 
 
   <?php if (!$all): $r = $reports[0]; $hidden = '<input type="hidden" name="csrf" value="' . csrf_token() . '"><input type="hidden" name="report_id" value="' . $r['report_id'] . '">'; ?>
     <?php if ($similar): ?>
-      <!-- Several people often report the same emergency. A person decides; the system only suggests. -->
       <section class="bcn-card bcn-action-card bcn-no-print">
         <h2 class="bcn-h3 mb-0">Same emergency as an earlier report?</h2>
         <p class="bcn-body text-secondary-bcn mb-0">These were reported nearby (within 300 m) in the last 2 hours. If it is the same emergency, join this report to it so only one responder goes.</p>
@@ -134,7 +136,10 @@ $title = $all ? 'Incident reports (' . count($reports) . ')' : 'Incident report 
           <form method="post" class="bcn-action-row">
             <?= $hidden ?><input type="hidden" name="action" value="accept">
             <label class="bcn-field-label" for="eta">Arriving in about</label>
-            <div class="bcn-box bcn-w-120"><input type="number" id="eta" name="eta_minutes" min="0" max="240" placeholder="min"></div>
+            <div class="bcn-box bcn-w-80"><input id="eta" name="eta_hours" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}" placeholder="0" aria-label="Hours" data-digits></div>
+            <span class="bcn-body">hr</span>
+            <div class="bcn-box bcn-w-80"><input id="etaMins" name="eta_mins" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}" placeholder="15" aria-label="Minutes" data-digits></div>
+            <span class="bcn-body">min</span>
             <button type="submit" class="bcn-btn-red">Accept · I’m on my way</button>
           </form>
         <?php elseif ($r['status'] === 'responding' && $r['responder_id'] === $me): ?>
@@ -190,9 +195,9 @@ $title = $all ? 'Incident reports (' . count($reports) . ')' : 'Incident report 
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/forms.js"></script>
 <?php if ($autoPrint): ?>
 <script>
-  // Opened from a Download / Export button: wait for photos, then open the print dialog (Save as PDF)
   addEventListener('load', () => setTimeout(() => window.print(), 300));
 </script>
 <?php endif; ?>

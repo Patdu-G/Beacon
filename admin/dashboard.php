@@ -6,15 +6,12 @@ $activePage = 'dashboard';
 $icons = '../assets/img/icons/';
 $today = date('l, F j, Y · g:i A');
 
-// Everything here comes from two database functions
 $c    = db_row('get_dashboard_counts');
-$live = db_rows('get_live_reports');   // open reports + those resolved today, newest first
+$live = db_rows('get_live_reports');
 
-// The banner shows the newest report that nobody has accepted yet (repeats are joined to their main report)
 $newest = current(array_filter($live, fn($r) => $r['status'] === 'received' && !$r['main_report_id'])) ?: null;
 $hallAlarmRinging = $c['received'] > 0;
 
-// "This month" compared with the same days of last month
 $change = $c['last_month_same_days'] > 0
     ? round(($c['this_month'] - $c['last_month_same_days']) / $c['last_month_same_days'] * 100)
     : null;
@@ -26,7 +23,6 @@ $stats = [
      'note' => $change === null ? 'No reports last month' : ($change < 0 ? '↓ ' : '↑ ') . abs($change) . '% vs ' . date('F', strtotime('first day of last month'))],
 ];
 
-// Map pins: open reports only (main reports; repeats are the same place)
 $pins = [];
 foreach ($live as $r) {
     if ($r['status'] === 'resolved' || $r['main_report_id']) continue;
@@ -60,7 +56,6 @@ $selectedId = $newest['report_id'] ?? ($pins[0]['id'] ?? null);
 
 <main class="bcn-main">
 
-  <!-- Topbar -->
   <header class="bcn-topbar">
     <button class="bcn-icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#bcnSidebar" aria-controls="bcnSidebar" aria-label="Open menu">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#1F1F1F" stroke-width="2" stroke-linecap="round"/></svg>
@@ -81,16 +76,14 @@ $selectedId = $newest['report_id'] ?? ($pins[0]['id'] ?? null);
   </header>
 
   <?php if ($newest): ?>
-  <!-- Newest report waiting for a responder -->
   <section class="bcn-alert" id="bcnAlert" role="alert">
     <div class="bcn-alert-icon">
-      <img src="<?= $icons ?>alert-flame.svg" width="22" height="22" alt="">
+      <img src="<?= $icons ?>pin-icon-<?= e($newest['incident_type']) ?>.svg" width="22" height="22" alt="">
     </div>
     <div class="bcn-alert-text">
       <p class="bcn-h3 text-white mb-0"><?= e('NEW ' . strtoupper($incidentTypes[$newest['incident_type']]['label']) . ' ALERT · ' . $newest['purok_name']) ?></p>
       <p class="bcn-body mb-0" style="color: var(--brand-gold-soft)"><?= e('Reported by ' . $newest['reporter_name'] . ' · ' . time_ago($newest['created_at']) . ' · #' . $newest['report_code']) ?></p>
     </div>
-    <!-- No silence button: the alarm stops only when a responder accepts the report -->
     <div class="bcn-alert-status" title="The hall alarm stops when a responder accepts the report">
       <span class="bcn-dot-10"></span>
       Waiting for a responder
@@ -99,7 +92,6 @@ $selectedId = $newest['report_id'] ?? ($pins[0]['id'] ?? null);
   </section>
   <?php endif; ?>
 
-  <!-- Stats -->
   <section class="row g-3 bcn-stats">
     <?php foreach ($stats as $s): ?>
       <div class="col-6 col-xl-3">
@@ -115,7 +107,6 @@ $selectedId = $newest['report_id'] ?? ($pins[0]['id'] ?? null);
     <?php endforeach; ?>
   </section>
 
-  <!-- Map + Live feed -->
   <section class="bcn-content">
 
     <div class="bcn-card bcn-map-card">

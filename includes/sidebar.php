@@ -1,8 +1,4 @@
 <?php
-/**
- * Admin sidebar. Set $activePage before including:
- * 'dashboard' | 'history' | 'analytics' | 'reports' | 'users'
- */
 $activePage = $activePage ?? 'dashboard';
 $icons = '../assets/img/icons/';
 
@@ -16,7 +12,7 @@ $navGroups = [
         ['key' => 'users',     'label' => 'Users & Roles',    'href' => 'users.php',            'icon' => 'nav-users',   'tag' => 'Admin'],
     ],
 ];
-if ($currentUser['roleKey'] !== 'admin') unset($navGroups['ADMINISTRATION']);   // only admins manage users
+if ($currentUser['roleKey'] !== 'admin') unset($navGroups['ADMINISTRATION']);
 ?>
 <aside class="bcn-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="bcnSidebar" aria-label="Main navigation">
   <div class="bcn-brand">
@@ -35,7 +31,6 @@ if ($currentUser['roleKey'] !== 'admin') unset($navGroups['ADMINISTRATION']);   
     <nav class="d-flex flex-column gap-6">
       <?php foreach ($items as $item):
           $isActive = $item['key'] === $activePage;
-          // Active item uses the gold icon; others use white
           $icon = $item['icon'] . ($isActive
               ? ($item['icon'] === 'nav-dashboard' ? '' : '-gold')
               : ($item['icon'] === 'nav-dashboard' ? '-white' : ''));

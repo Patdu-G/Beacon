@@ -1,17 +1,18 @@
---- USE THIS INSTEAD
+-- USE THIS FILE.
+-- ############################################################
 
 BEGIN;
 
 
 -- ############################################################
 -- PART 1
--- Tables. Skipped if they already exist, so saved data is never touched.
+-- Tables
 -- ############################################################
 
 -- ------------------------------------------------------------
 -- 1. puroks
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS puroks (
+CREATE TABLE puroks (
     purok_id   integer GENERATED ALWAYS AS IDENTITY,
     name       varchar(100)  NOT NULL,
     latitude   numeric(10,7) NOT NULL,
@@ -27,7 +28,7 @@ CREATE TABLE IF NOT EXISTS puroks (
 -- ------------------------------------------------------------
 -- 2. users (residents and staff)
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE users (
     user_id                 integer GENERATED ALWAYS AS IDENTITY,
     first_name              varchar(100) NOT NULL,
     middle_name             varchar(100),
@@ -37,7 +38,7 @@ CREATE TABLE IF NOT EXISTS users (
     mobile_no               varchar(13)  NOT NULL,
     purok_id                integer      NOT NULL,
     street                  varchar(150) NOT NULL,
-    house_no                varchar(13)  NOT NULL,
+    house_no                integer      NOT NULL,
     home_latitude           numeric(10,7),
     home_longitude          numeric(10,7),
     email                   varchar(190) NOT NULL,
@@ -59,9 +60,10 @@ CREATE TABLE IF NOT EXISTS users (
     -- Required text cannot be only spaces
     CONSTRAINT ck_users_required_text CHECK (
         btrim(first_name) <> '' AND btrim(last_name) <> ''
-        AND btrim(street) <> '' AND btrim(house_no) <> ''
+        AND btrim(street) <> ''
         AND btrim(password_hash) <> ''
     ),
+    CONSTRAINT ck_users_house_no CHECK (house_no BETWEEN 1 AND 999),
     CONSTRAINT ck_users_gender CHECK (gender IN ('Male', 'Female')),
     CONSTRAINT ck_users_birth_date CHECK (
         birth_date BETWEEN DATE '1900-01-01' AND CURRENT_DATE
@@ -106,7 +108,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- ------------------------------------------------------------
 -- 3. reports (one row holds the whole life of a report)
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS reports (
+CREATE TABLE reports (
     -- Saved when the resident sends it
     report_id         integer GENERATED ALWAYS AS IDENTITY,
     user_id           integer       NOT NULL,
@@ -197,7 +199,7 @@ CREATE TABLE IF NOT EXISTS reports (
 -- ------------------------------------------------------------
 -- 4. notifications (one row for each person told about a report)
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS notifications (
+CREATE TABLE notifications (
     notification_id  bigint GENERATED ALWAYS AS IDENTITY,
     user_id          integer     NOT NULL,
     report_id        integer     NOT NULL,
@@ -220,7 +222,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- ------------------------------------------------------------
 -- 5. push_devices (phones and browsers to notify)
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS push_devices (
+CREATE TABLE push_devices (
     device_id   integer GENERATED ALWAYS AS IDENTITY,
     user_id     integer     NOT NULL,
     push_token  text        NOT NULL,
@@ -236,7 +238,7 @@ CREATE TABLE IF NOT EXISTS push_devices (
 -- ------------------------------------------------------------
 -- 6. role_changes (who changed a user's role, and when)
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS role_changes (
+CREATE TABLE role_changes (
     role_change_id  integer GENERATED ALWAYS AS IDENTITY,
     user_id         integer     NOT NULL,
     old_role        varchar(20) NOT NULL,
@@ -261,7 +263,7 @@ CREATE TABLE IF NOT EXISTS role_changes (
 -- ------------------------------------------------------------
 -- 7. hotlines (emergency numbers)
 -- ------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS hotlines (
+CREATE TABLE hotlines (
     hotline_id  integer GENERATED ALWAYS AS IDENTITY,
     name        varchar(150) NOT NULL,
     phone_no    varchar(20)  NOT NULL,
@@ -272,7 +274,7 @@ CREATE TABLE IF NOT EXISTS hotlines (
 );
 
 -- ------------------------------------------------------------
--- Starting data: temporary puroks
+-- Starting data: the 7 puroks of Barangay Wawa
 -- The pins are PLACEHOLDERS inside Barangay Wawa, not the real
 -- locations. Update these rows later. Do not delete them.
 -- ------------------------------------------------------------
@@ -282,8 +284,8 @@ INSERT INTO puroks (name, latitude, longitude) VALUES
     ('Purok 3', 14.0615, 121.0757),
     ('Purok 4', 14.0635, 121.0795),
     ('Purok 5', 14.0635, 121.0840),
-    ('Purok 6', 14.0590, 121.0818)
-ON CONFLICT (name) DO NOTHING;   -- keeps puroks already saved
+    ('Purok 6', 14.0590, 121.0818),
+    ('Purok 7', 14.0660, 121.0775);
 
 
 
@@ -294,10 +296,6 @@ ON CONFLICT (name) DO NOTHING;   -- keeps puroks already saved
 -- website's account only needs permission to run it, not table access.
 -- ############################################################
 
--- Drop the two views first. Every function that returns them
--- is dropped with them and created again below.
-DROP VIEW IF EXISTS report_details CASCADE;
-DROP VIEW IF EXISTS user_details CASCADE;
 
 
 -- ============================================================
@@ -748,6 +746,26 @@ AS $$
     LIMIT 10;
 $$;
 
+-- Resident home map: every open emergency in the barangay, so residents
+-- know what is happening outside. Repeats are left out. No reporter
+-- name, description or photo. Empty until the account is verified.
+CREATE OR REPLACE FUNCTION get_active_incidents(p_user_id integer)
+RETURNS TABLE (report_id integer, incident_type text, purok_name text,
+               latitude numeric, longitude numeric, distance_m integer,
+               status text, created_at timestamptz, is_mine boolean)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp
+AS $$
+    SELECT r.report_id, r.incident_type, p.name, r.latitude, r.longitude,
+           distance_m(me.home_latitude, me.home_longitude, r.latitude, r.longitude),
+           r.status, r.created_at, r.user_id = me.user_id
+    FROM users me
+    JOIN reports r ON r.status <> 'resolved' AND r.main_report_id IS NULL
+    JOIN puroks  p ON p.purok_id = r.purok_id
+    WHERE me.user_id = p_user_id AND me.account_status = 'verified'
+    ORDER BY r.created_at DESC
+    LIMIT 50;
+$$;
+
 -- A short text that changes when something new happens for this
 -- person. Open pages check it every few seconds and reload if it changed.
 CREATE OR REPLACE FUNCTION get_change_marker(p_user_id integer)
@@ -835,6 +853,9 @@ BEGIN
     IF p_birth_date > current_date THEN
         RAISE EXCEPTION 'The birthdate cannot be in the future.';
     END IF;
+    IF p_birth_date > current_date - interval '12 years' THEN
+        RAISE EXCEPTION 'You must be at least 12 years old to register.';
+    END IF;
     IF p_home_latitude IS NOT NULL
        AND (SELECT distance_m FROM nearest_purok(p_home_latitude, p_home_longitude)) > 1500 THEN
         RAISE EXCEPTION 'The home pin is outside Barangay Wawa. Move it to your house.';
@@ -854,7 +875,7 @@ CREATE OR REPLACE PROCEDURE create_user(
     p_actor_id integer,
     p_first_name text, p_middle_name text, p_last_name text,
     p_gender text, p_birth_date date, p_mobile_no text,
-    p_purok_id integer, p_street text, p_house_no text,
+    p_purok_id integer, p_street text, p_house_no integer,
     p_home_latitude numeric, p_home_longitude numeric,
     p_email text, p_password_hash text,
     p_role text DEFAULT 'resident', p_position text DEFAULT NULL,
@@ -872,6 +893,9 @@ BEGIN
         PERFORM require_role(p_actor_id, 'admin');
     END IF;
     PERFORM check_person(p_first_name, p_last_name, p_birth_date, p_home_latitude, p_home_longitude);
+    IF p_house_no IS NULL OR p_house_no NOT BETWEEN 1 AND 999 THEN
+        RAISE EXCEPTION 'Enter the house number using numbers only, up to 3 digits.';
+    END IF;
 
     INSERT INTO users (first_name, middle_name, last_name, gender, birth_date, mobile_no,
                        purok_id, street, house_no, home_latitude, home_longitude,
@@ -895,7 +919,7 @@ CREATE OR REPLACE PROCEDURE update_user(
     p_actor_id integer, p_user_id integer,
     p_first_name text, p_middle_name text, p_last_name text,
     p_gender text, p_birth_date date, p_mobile_no text,
-    p_purok_id integer, p_street text, p_house_no text,
+    p_purok_id integer, p_street text, p_house_no integer,
     p_home_latitude numeric DEFAULT NULL, p_home_longitude numeric DEFAULT NULL,
     p_position text DEFAULT NULL,
     p_emergency_contact_name text DEFAULT NULL, p_emergency_contact_no text DEFAULT NULL)
@@ -911,6 +935,9 @@ BEGIN
         RAISE EXCEPTION 'You are not allowed to do this.';
     END IF;
     PERFORM check_person(p_first_name, p_last_name, p_birth_date, p_home_latitude, p_home_longitude);
+    IF p_house_no IS NULL OR p_house_no NOT BETWEEN 1 AND 999 THEN
+        RAISE EXCEPTION 'Enter the house number using numbers only, up to 3 digits.';
+    END IF;
 
     UPDATE users SET
         first_name     = p_first_name,
@@ -1230,20 +1257,21 @@ $$;
 
 -- ------------------------------------------------------------
 -- 1. Tidy names and email before saving (data validation)
+--    Names, street and position become UPPERCASE; email becomes lowercase.
 -- ------------------------------------------------------------
 CREATE OR REPLACE FUNCTION users_clean()
 RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp
 AS $$
 BEGIN
-    NEW.first_name  := btrim(regexp_replace(NEW.first_name, '\s+', ' ', 'g'));
-    NEW.middle_name := nullif(btrim(regexp_replace(NEW.middle_name, '\s+', ' ', 'g')), '');
-    NEW.last_name   := btrim(regexp_replace(NEW.last_name, '\s+', ' ', 'g'));
-    NEW.street      := btrim(NEW.street);
-    NEW.house_no    := btrim(NEW.house_no);
+    -- Names, street and position are saved in UPPERCASE, however they were typed
+    NEW.first_name  := upper(btrim(regexp_replace(NEW.first_name, '\s+', ' ', 'g')));
+    NEW.middle_name := upper(nullif(btrim(regexp_replace(NEW.middle_name, '\s+', ' ', 'g')), ''));
+    NEW.last_name   := upper(btrim(regexp_replace(NEW.last_name, '\s+', ' ', 'g')));
+    NEW.street      := upper(btrim(regexp_replace(NEW.street, '\s+', ' ', 'g')));
     NEW.email       := lower(btrim(NEW.email));
-    NEW.position    := nullif(btrim(NEW.position), '');
-    NEW.emergency_contact_name := nullif(btrim(NEW.emergency_contact_name), '');
+    NEW.position    := upper(nullif(btrim(NEW.position), ''));
+    NEW.emergency_contact_name := upper(nullif(btrim(NEW.emergency_contact_name), ''));
     NEW.emergency_contact_no   := nullif(btrim(NEW.emergency_contact_no), '');
     RETURN NEW;
 END;
@@ -1449,7 +1477,9 @@ DO $$ BEGIN
 END $$;
 
 -- ------------------------------------------------------------
--- 1. Create the accounts (skipped if they already exist)
+-- 1. Create the accounts
+-- Roles belong to the whole server, not one database, so they are
+-- only created if another database has not made them already.
 -- ------------------------------------------------------------
 DO $$
 BEGIN
@@ -1493,7 +1523,7 @@ TO beacon_app, beacon_readonly;
 GRANT EXECUTE ON FUNCTION
     get_hotlines, get_login, get_user, search_users, count_users,
     get_live_reports, find_similar_reports, get_dashboard_counts,
-    get_notifications, get_alerts, get_change_marker
+    get_notifications, get_alerts, get_active_incidents, get_change_marker
 TO beacon_app;
 
 -- Every change the website makes
@@ -1508,12 +1538,32 @@ TO beacon_app;
 COMMIT;
 
 -- ------------------------------------------------------------
--- Checks: 7 tables, 6 triggers, and what beacon_app can run
+-- Checks: should show 7 tables, 7 puroks, 6 triggers, and what beacon_app can run
 -- ------------------------------------------------------------
 SELECT (SELECT count(*) FROM information_schema.tables
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS tables,
+       (SELECT count(*) FROM puroks) AS puroks,
        (SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
         WHERE c.relnamespace = 'public'::regnamespace AND NOT t.tgisinternal) AS triggers,
        (SELECT count(*) FROM pg_proc p
         WHERE p.pronamespace = 'public'::regnamespace
           AND has_function_privilege('beacon_app', p.oid, 'EXECUTE')) AS beacon_app_can_run;
+
+
+-- ############################################################
+-- After setup (run these yourself, one time, as postgres)
+-- ############################################################
+--
+-- 1. Give the website's account a password. Use the same one as
+--    'db_pass' in includes/config.php:
+--
+--      ALTER ROLE beacon_app PASSWORD 'your-password-here';
+--
+-- 2. A fresh database has no admin yet. Sign up on the website as
+--    yourself, then make that account the admin:
+--
+--      UPDATE users
+--      SET role = 'admin', account_status = 'verified', position = 'Administrator'
+--      WHERE email = 'you@example.com';
+--
+--    From then on, add staff and verify residents from the website.

@@ -1,12 +1,7 @@
 <?php
-/**
- * BEACON — the filters shared by Incident History, Analytics, the CSV export and printing.
- * The filtering itself happens in the database (search_reports, count_reports, report_summary...).
- */
 
 require_once __DIR__ . '/data.php';
 
-/** Date-range choices: key => [label, from (Y-m-d) or null, to (Y-m-d)] */
 function date_presets(): array
 {
     $today = date('Y-m-d');
@@ -21,7 +16,6 @@ function date_presets(): array
     ];
 }
 
-/** Reads the filters from the address bar ($_GET); anything unknown becomes 'all'. */
 function history_filters(array $src): array
 {
     global $incidentTypes, $statusLabels;
@@ -34,7 +28,6 @@ function history_filters(array $src): array
     ];
 }
 
-/** The filters as database arguments ('all' and '' become NULL = no filter). */
 function filter_args(array $f): array
 {
     [, $from, $to] = date_presets()[$f['date']];
@@ -49,7 +42,6 @@ function filter_args(array $f): array
     ];
 }
 
-/** Address-bar values for links that keep the current filters (defaults left out). */
 function filter_query(array $f, array $override = []): string
 {
     $p = array_filter(array_merge($f, $override),
@@ -58,7 +50,6 @@ function filter_query(array $f, array $override = []): string
     return $p ? '?' . http_build_query($p) : '';
 }
 
-/** Page links: 1 … 4 5 [6] 7 8 … 120 (stays short even with a million reports) */
 function page_numbers(int $page, int $pages): array
 {
     $show = array_unique(array_filter([1, $page - 2, $page - 1, $page, $page + 1, $page + 2, $pages],
@@ -66,7 +57,7 @@ function page_numbers(int $page, int $pages): array
     sort($show);
     $out = [];
     foreach ($show as $i => $p) {
-        if ($i > 0 && $p - $show[$i - 1] > 1) $out[] = null;   // null = "…"
+        if ($i > 0 && $p - $show[$i - 1] > 1) $out[] = null;
         $out[] = $p;
     }
     return $out;

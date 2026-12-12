@@ -1,12 +1,10 @@
-// BEACON — Analytics charts (plain SVG/HTML, no chart library)
 (() => {
   const DATA = JSON.parse(document.getElementById('bcnChartData').textContent);
-  const SERIES = '#C8102E';   // one series → brand red
-  const GRID = '#EEE7E1';     // hairline, one step off the white card
-  const INK = '#6B6B6B';      // axis text (text/secondary)
+  const SERIES = '#C8102E';
+  const GRID = '#EEE7E1';
+  const INK = '#6B6B6B';
   const NS = 'http://www.w3.org/2000/svg';
 
-  // ---------- tooltip ----------
   const tip = document.getElementById('bcnTip');
   function showTip(target, title, value) {
     tip.querySelector('strong').textContent = value;
@@ -30,7 +28,6 @@
   }
   document.querySelectorAll('[data-tip]').forEach(el => bindTip(el, el.dataset.tip, el.dataset.tipValue));
 
-  // ---------- helpers ----------
   const svgEl = (tag, attrs) => {
     const n = document.createElementNS(NS, tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
@@ -62,7 +59,6 @@
     return t;
   }
 
-  // ---------- column chart (SVG) ----------
   function columns(host, rows, unit) {
     const W = Math.max(240, host.clientWidth);
     const H = Math.max(140, host.clientHeight || 200);
@@ -72,7 +68,6 @@
     const svg = svgEl('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', class: 'bcn-an-svg' });
     svg.setAttribute('aria-label', rows.map(r => `${r.label}: ${r.value}`).join(', '));
 
-    // grid + y ticks
     const ticks = 4;
     for (let i = 0; i <= ticks; i++) {
       const v = max / ticks * i, y = pad.t + ph - (v / max) * ph;
@@ -84,7 +79,7 @@
 
     const band = pw / rows.length;
     const bw = Math.min(24, band * 0.62);
-    const every = Math.ceil(rows.length / Math.max(1, Math.floor(pw / 46))); // x-label thinning
+    const every = Math.ceil(rows.length / Math.max(1, Math.floor(pw / 46)));
     const peak = rows.reduce((a, r, i) => (r.value > rows[a].value ? i : a), 0);
     const marks = [];
 
@@ -94,7 +89,6 @@
       const x = cx - bw / 2, y = pad.t + ph - h;
       if (h > 0) {
         const rad = Math.min(4, h, bw / 2);
-        // rounded data-end, square at the baseline
         const d = `M${x},${pad.t + ph} V${y + rad} Q${x},${y} ${x + rad},${y} H${x + bw - rad} Q${x + bw},${y} ${x + bw},${y + rad} V${pad.t + ph} Z`;
         marks[i] = svgEl('path', { d, fill: SERIES, class: 'bcn-an-mark' });
         svg.appendChild(marks[i]);
@@ -104,24 +98,21 @@
         lx.textContent = r.label;
         svg.appendChild(lx);
       }
-      if (i === peak && r.value > 0) { // label the peak only
+      if (i === peak && r.value > 0) {
         const v = svgEl('text', { x: cx, y: y - 6, 'text-anchor': 'middle', class: 'bcn-an-peak' });
         v.textContent = r.value;
         svg.appendChild(v);
       }
-      // hit target: the whole band
       const hit = svgEl('rect', { x: pad.l + band * i, y: pad.t, width: band, height: ph, fill: 'transparent', tabindex: 0, class: 'bcn-an-hit' });
       svg.appendChild(hit);
       hit.addEventListener('pointerenter', () => marks[i]?.classList.add('is-hover'));
       hit.addEventListener('pointerleave', () => marks[i]?.classList.remove('is-hover'));
       bindTip(hit, r.full || r.label, plural(r.value, unit));
     });
-    // baseline
     svg.appendChild(svgEl('line', { x1: pad.l, x2: W - pad.r, y1: pad.t + ph + .5, y2: pad.t + ph + .5, stroke: '#DCD3CC', 'stroke-width': 1 }));
     return svg;
   }
 
-  // ---------- horizontal bars (HTML) ----------
   function hbars(rows, unit) {
     const max = Math.max(1, ...rows.map(r => r.value));
     const ul = document.createElement('ul');
@@ -143,7 +134,6 @@
     return ul;
   }
 
-  // ---------- render cards ----------
   const cards = Array.from(document.querySelectorAll('.bcn-an-card[data-chart]'));
   function render(card) {
     const rows = DATA[card.dataset.chart] || [];
@@ -172,7 +162,6 @@
   let raf;
   addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => cards.filter(c => c.dataset.kind === 'columns').forEach(render)); });
 
-  // ---------- filters submit on change; hold the old render while reloading ----------
   const form = document.getElementById('bcnFilters');
   form.querySelectorAll('select').forEach(s => s.addEventListener('change', () => {
     document.querySelector('.bcn-main').classList.add('is-loading');

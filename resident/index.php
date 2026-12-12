@@ -15,6 +15,14 @@ $sent = isset($flash['sent']) ? db_row('get_report', ['p_report_id' => $flash['s
 
 $home = $currentUser['home_latitude'] !== null ? [(float) $currentUser['home_latitude'], (float) $currentUser['home_longitude']] : null;
 $radius = 500;
+$incidentPins = array_map(fn($i) => [
+    'id' => (int) $i['report_id'], 'type' => $i['incident_type'],
+    'lat' => (float) $i['latitude'], 'lng' => (float) $i['longitude'],
+    'title' => $incidentTypes[$i['incident_type']]['label'] . ' · ' . $i['purok_name'] . ($i['is_mine'] ? ' (your report)' : ''),
+    'meta' => trim(($i['distance_m'] !== null ? distance_label($i['distance_m']) . ' · ' : '') . time_ago($i['created_at'])),
+    'status' => $i['status'],
+    'href' => $i['is_mine'] ? 'report.php?id=' . $i['report_id'] : null,
+], db_rows('get_active_incidents', $me));
 ?>
 <!doctype html>
 <html lang="en">
@@ -85,9 +93,9 @@ $radius = 500;
       <section class="bcn-card bcn-res-location">
         <div>
           <h2 class="bcn-h3 mb-0">Your home area</h2>
-          <p class="bcn-caption text-secondary-bcn mb-0">You get alerts for emergencies inside the circle (<?= $radius ?> m)</p>
+          <p class="bcn-caption text-secondary-bcn mb-0">You get alerts for emergencies inside the circle (<?= $radius ?> m). <?= $incidentPins ? count($incidentPins) . ' open ' . (count($incidentPins) === 1 ? 'emergency' : 'emergencies') . ' in the barangay shown on the map.' : 'No open emergencies right now.' ?></p>
         </div>
-        <?= $home ? map_tag('bcnHomeMap', ['home' => $home, 'circle' => ['lat' => $home[0], 'lng' => $home[1], 'r' => $radius]]) : map_tag('bcnHomeMap') ?>
+        <?= $home ? map_tag('bcnHomeMap', ['home' => $home, 'circle' => ['lat' => $home[0], 'lng' => $home[1], 'r' => $radius], 'pins' => $incidentPins, 'fit' => true]) : map_tag('bcnHomeMap', ['pins' => $incidentPins, 'fit' => true]) ?>
         <p class="bcn-res-address"><?= icon('map-pin-gray', 18) ?><?= e($currentUser['house_no'] . ' ' . $currentUser['street'] . ', ' . $currentUser['purok'] . ', Brgy. Wawa') ?></p>
         <?php if (!$home): ?><a href="profile.php" class="bcn-link-red">Pin your home to get nearby alerts</a><?php endif; ?>
       </section>

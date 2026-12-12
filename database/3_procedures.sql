@@ -39,7 +39,7 @@ RETURN CASE p_constraint
     WHEN 'ck_users_mobile_no'       THEN 'Enter a valid mobile number, like 0917 123 4567.'
     WHEN 'ck_users_emergency_no'    THEN 'Enter a valid emergency contact number, like 0917 123 4567.'
     WHEN 'ck_users_required_text'   THEN 'Fill in every required field.'
-    WHEN 'ck_users_house_no'        THEN 'Enter the house number as a number from 1 to 9999.'
+    WHEN 'ck_users_house_no'        THEN 'Enter the house number using numbers only, up to 3 digits.'
     WHEN 'ck_users_home_pin'        THEN 'Place your home on the map.'
     WHEN 'fk_users_purok'           THEN 'Choose a purok.'
     WHEN 'ck_users_role'            THEN 'Choose a valid role.'
@@ -64,6 +64,9 @@ BEGIN
     END IF;
     IF p_birth_date > current_date THEN
         RAISE EXCEPTION 'The birthdate cannot be in the future.';
+    END IF;
+    IF p_birth_date > current_date - interval '12 years' THEN
+        RAISE EXCEPTION 'You must be at least 12 years old to register.';
     END IF;
     IF p_home_latitude IS NOT NULL
        AND (SELECT distance_m FROM nearest_purok(p_home_latitude, p_home_longitude)) > 1500 THEN
@@ -102,6 +105,9 @@ BEGIN
         PERFORM require_role(p_actor_id, 'admin');
     END IF;
     PERFORM check_person(p_first_name, p_last_name, p_birth_date, p_home_latitude, p_home_longitude);
+    IF p_house_no IS NULL OR p_house_no NOT BETWEEN 1 AND 999 THEN
+        RAISE EXCEPTION 'Enter the house number using numbers only, up to 3 digits.';
+    END IF;
 
     INSERT INTO users (first_name, middle_name, last_name, gender, birth_date, mobile_no,
                        purok_id, street, house_no, home_latitude, home_longitude,
@@ -141,6 +147,9 @@ BEGIN
         RAISE EXCEPTION 'You are not allowed to do this.';
     END IF;
     PERFORM check_person(p_first_name, p_last_name, p_birth_date, p_home_latitude, p_home_longitude);
+    IF p_house_no IS NULL OR p_house_no NOT BETWEEN 1 AND 999 THEN
+        RAISE EXCEPTION 'Enter the house number using numbers only, up to 3 digits.';
+    END IF;
 
     UPDATE users SET
         first_name     = p_first_name,

@@ -172,11 +172,12 @@ function read_person_form(array $in): array
     if (!in_array($val['gender'], $genders, true)) $e['gender'] = 'Select Male or Female.';
     $birth = DateTime::createFromFormat('!Y-m-d', $val['birth_date']);
     if (!$birth || $birth > new DateTime('today') || $birth < new DateTime('1900-01-01')) $e['birth_date'] = 'Pick a valid birthdate.';
+    elseif ($birth > new DateTime('-12 years today')) $e['birth_date'] = 'You must be at least 12 years old to register.';
     if (!preg_match('/^\+639\d{9}$/', $val['mobile_no'])) $e['mobile_no'] = 'Enter a 10-digit mobile number starting with 9.';
     if (!isset(puroks()[$val['purok_id']])) $e['purok_id'] = 'Select the purok.';
     if ($val['street'] === '')   $e['street']   = 'Enter the street.';
-    if (!preg_match('/^[0-9]{1,4}$/', $val['house_no']) || (int) $val['house_no'] < 1) {
-        $e['house_no'] = 'Enter the house number as a number from 1 to 9999.';
+    if (!preg_match('/^[0-9]{1,3}$/', $val['house_no']) || (int) $val['house_no'] < 1) {
+        $e['house_no'] = 'Enter the house number using numbers only, up to 3 digits.';
     } else {
         $val['house_no'] = (int) $val['house_no'];
     }

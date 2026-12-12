@@ -10,13 +10,14 @@ RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp
 AS $$
 BEGIN
-    NEW.first_name  := btrim(regexp_replace(NEW.first_name, '\s+', ' ', 'g'));
-    NEW.middle_name := nullif(btrim(regexp_replace(NEW.middle_name, '\s+', ' ', 'g')), '');
-    NEW.last_name   := btrim(regexp_replace(NEW.last_name, '\s+', ' ', 'g'));
-    NEW.street      := btrim(NEW.street);
+    -- Names, street and position are saved in UPPERCASE, however they were typed
+    NEW.first_name  := upper(btrim(regexp_replace(NEW.first_name, '\s+', ' ', 'g')));
+    NEW.middle_name := upper(nullif(btrim(regexp_replace(NEW.middle_name, '\s+', ' ', 'g')), ''));
+    NEW.last_name   := upper(btrim(regexp_replace(NEW.last_name, '\s+', ' ', 'g')));
+    NEW.street      := upper(btrim(regexp_replace(NEW.street, '\s+', ' ', 'g')));
     NEW.email       := lower(btrim(NEW.email));
-    NEW.position    := nullif(btrim(NEW.position), '');
-    NEW.emergency_contact_name := nullif(btrim(NEW.emergency_contact_name), '');
+    NEW.position    := upper(nullif(btrim(NEW.position), ''));
+    NEW.emergency_contact_name := upper(nullif(btrim(NEW.emergency_contact_name), ''));
     NEW.emergency_contact_no   := nullif(btrim(NEW.emergency_contact_no), '');
     RETURN NEW;
 END;

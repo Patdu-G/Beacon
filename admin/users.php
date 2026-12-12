@@ -279,7 +279,7 @@ $roleChip = [
           </div>
           <div class="bcn-field">
             <label class="bcn-field-label" for="uPosition">Position <span class="bcn-opt">(staff only)</span></label>
-            <div class="bcn-box"><input id="uPosition" name="position" value="<?= e($val['position'] ?? '') ?>" maxlength="100" placeholder="e.g. Kagawad, BPAT / Tanod"></div>
+            <div class="bcn-box"><input id="uPosition" name="position" class="bcn-upper" value="<?= e($val['position'] ?? '') ?>" maxlength="100" placeholder="e.g. Kagawad, BPAT / Tanod"></div>
           </div>
         </div>
         <p class="bcn-caption text-secondary-bcn mb-0">To change someone’s role, use the role button in the list. Every change is logged.</p>

@@ -6,7 +6,7 @@ $residentPhoto  = $photoUrl($r['photo']);
 $responderPhoto = $photoUrl($r['resolution_photo']);
 $timeline = [
     ['Reported by ' . $r['reporter_name'], $r['created_at']],
-    [$r['responder_name'] ? $r['responder_name'] . ' accepted and is on the way' . ($r['eta_minutes'] ? ' (about ' . $r['eta_minutes'] . ' min)' : '') : 'Waiting for a responder to accept', $r['responded_at']],
+    [$r['responder_name'] ? $r['responder_name'] . ' accepted and is on the way' . ($r['eta_minutes'] ? ' (about ' . fmt_minutes($r['eta_minutes']) . ')' : '') : 'Waiting for a responder to accept', $r['responded_at']],
     ['Responder arrived', $r['arrived_at']],
     ['Marked resolved', $r['resolved_at']],
 ];

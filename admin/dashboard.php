@@ -78,7 +78,7 @@ $selectedId = $newest['report_id'] ?? ($pins[0]['id'] ?? null);
   <?php if ($newest): ?>
   <section class="bcn-alert" id="bcnAlert" role="alert">
     <div class="bcn-alert-icon">
-      <img src="<?= $icons ?>alert-flame.svg" width="22" height="22" alt="">
+      <img src="<?= $icons ?>pin-icon-<?= e($newest['incident_type']) ?>.svg" width="22" height="22" alt="">
     </div>
     <div class="bcn-alert-text">
       <p class="bcn-h3 text-white mb-0"><?= e('NEW ' . strtoupper($incidentTypes[$newest['incident_type']]['label']) . ' ALERT · ' . $newest['purok_name']) ?></p>

@@ -127,7 +127,7 @@ $home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float)
         <div class="bcn-auth-row">
           <div class="bcn-field">
             <label class="bcn-field-label" for="pEName">Name and relationship</label>
-            <div class="bcn-box"><input id="pEName" name="emergency_contact_name" value="<?= e($val['emergency_contact_name'] ?? '') ?>" maxlength="150" placeholder="e.g. Maria Dela Cruz (mother)"></div>
+            <div class="bcn-box"><input id="pEName" name="emergency_contact_name" class="bcn-upper" value="<?= e($val['emergency_contact_name'] ?? '') ?>" maxlength="150" placeholder="e.g. Maria Dela Cruz (mother)"></div>
           </div>
           <div class="bcn-field">
             <label class="bcn-field-label" for="pEContact">Mobile number</label>

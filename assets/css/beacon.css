@@ -1056,6 +1056,9 @@ html, body { height: 100%; }
 .bcn-action-card { display: flex; flex-direction: column; gap: 12px; padding: 20px; margin-bottom: 16px; }
 .bcn-action-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .bcn-w-120 { width: 120px; }
+.bcn-w-80 { width: 80px; }
+.bcn-upper { text-transform: uppercase; }
+.bcn-upper::placeholder { text-transform: none; }
 .bcn-box textarea { flex: 1; border: 0; outline: 0; background: transparent; resize: vertical; font: inherit; padding: 10px 0; }
 .bcn-app { --a-field: 44px; --a-label-gap: 6px; }
 .bcn-app .bcn-field-label { margin: 0; font: 600 13px/16px var(--font-body); }

@@ -12,7 +12,9 @@
 
   document.addEventListener('input', ev => {
     const el = ev.target;
-    if (!el.matches || !el.matches('[data-mobile]')) return;
+    if (!el.matches) return;
+    if (el.matches('[data-digits]')) { el.value = el.value.replace(/\D/g, '').slice(0, el.maxLength > 0 ? el.maxLength : undefined); return; }
+    if (!el.matches('[data-mobile]')) return;
     const d = el.value.replace(/\D/g, '').replace(/^(63|0)/, '').slice(0, 10);
     el.value = [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(' ');
   });

@@ -18,8 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $msg = 'Joined to the earlier report. Its responder and status now apply to this one too.';
                 break;
             case 'accept':
-                $eta = trim($_POST['eta_minutes'] ?? '');
-                db_call('accept_report', ['p_responder_id' => $me, 'p_report_id' => $id, 'p_eta_minutes' => $eta === '' ? null : (int) $eta]);
+                $etaH = trim($_POST['eta_hours'] ?? '');
+                $etaM = trim($_POST['eta_mins'] ?? '');
+                if ($etaH !== '' && !preg_match('/^\d{1,2}$/', $etaH) || $etaM !== '' && !preg_match('/^\d{1,2}$/', $etaM) || (int) $etaH > 23 || (int) $etaM > 59) {
+                    throw new UserError('Enter the arrival time as 0–23 hours and 0–59 minutes.');
+                }
+                $eta = ($etaH === '' && $etaM === '') ? null : (int) $etaH * 60 + (int) $etaM;
+                db_call('accept_report', ['p_responder_id' => $me, 'p_report_id' => $id, 'p_eta_minutes' => $eta]);
                 $msg = 'You accepted this report. The resident was told you are on the way.';
                 break;
             case 'arrived':
@@ -131,7 +136,10 @@ $title = $all ? 'Incident reports (' . count($reports) . ')' : 'Incident report 
           <form method="post" class="bcn-action-row">
             <?= $hidden ?><input type="hidden" name="action" value="accept">
             <label class="bcn-field-label" for="eta">Arriving in about</label>
-            <div class="bcn-box bcn-w-120"><input type="number" id="eta" name="eta_minutes" min="0" max="240" placeholder="min"></div>
+            <div class="bcn-box bcn-w-80"><input id="eta" name="eta_hours" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}" placeholder="0" aria-label="Hours" data-digits></div>
+            <span class="bcn-body">hr</span>
+            <div class="bcn-box bcn-w-80"><input id="etaMins" name="eta_mins" inputmode="numeric" maxlength="2" pattern="[0-9]{1,2}" placeholder="15" aria-label="Minutes" data-digits></div>
+            <span class="bcn-body">min</span>
             <button type="submit" class="bcn-btn-red">Accept · I’m on my way</button>
           </form>
         <?php elseif ($r['status'] === 'responding' && $r['responder_id'] === $me): ?>
@@ -187,6 +195,7 @@ $title = $all ? 'Incident reports (' . count($reports) . ')' : 'Incident report 
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="../assets/js/forms.js"></script>
 <?php if ($autoPrint): ?>
 <script>
   addEventListener('load', () => setTimeout(() => window.print(), 300));

@@ -10,12 +10,12 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 <div class="bcn-auth-row">
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>First">First name <span class="bcn-req">*</span></label>
-    <div class="bcn-box<?= $inv('first_name') ?>"><input id="<?= $prefix ?>First" name="first_name" value="<?= $v('first_name') ?>" autocomplete="given-name" maxlength="100" required></div>
+    <div class="bcn-box<?= $inv('first_name') ?>"><input id="<?= $prefix ?>First" name="first_name" class="bcn-upper" value="<?= $v('first_name') ?>" autocomplete="given-name" maxlength="100" placeholder="e.g. Juan" required></div>
     <?= $err('first_name') ?>
   </div>
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>Last">Last name <span class="bcn-req">*</span></label>
-    <div class="bcn-box<?= $inv('last_name') ?>"><input id="<?= $prefix ?>Last" name="last_name" value="<?= $v('last_name') ?>" autocomplete="family-name" maxlength="100" required></div>
+    <div class="bcn-box<?= $inv('last_name') ?>"><input id="<?= $prefix ?>Last" name="last_name" class="bcn-upper" value="<?= $v('last_name') ?>" autocomplete="family-name" maxlength="100" placeholder="e.g. Dela Cruz" required></div>
     <?= $err('last_name') ?>
   </div>
 </div>
@@ -23,7 +23,7 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 <div class="bcn-auth-row">
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>Middle">Middle name <span class="bcn-opt">(optional)</span></label>
-    <div class="bcn-box"><input id="<?= $prefix ?>Middle" name="middle_name" value="<?= $v('middle_name') ?>" autocomplete="additional-name" maxlength="100"></div>
+    <div class="bcn-box"><input id="<?= $prefix ?>Middle" name="middle_name" class="bcn-upper" value="<?= $v('middle_name') ?>" autocomplete="additional-name" maxlength="100" placeholder="e.g. Santos"></div>
   </div>
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>Gender">Gender <span class="bcn-req">*</span></label>
@@ -40,7 +40,8 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 <div class="bcn-auth-row">
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>Birth">Birthdate <span class="bcn-req">*</span></label>
-    <div class="bcn-box<?= $inv('birth_date') ?>"><input type="date" id="<?= $prefix ?>Birth" name="birth_date" value="<?= $v('birth_date') ?>" min="1900-01-01" max="<?= date('Y-m-d') ?>" autocomplete="bday" required></div>
+    <div class="bcn-box<?= $inv('birth_date') ?>"><input type="date" id="<?= $prefix ?>Birth" name="birth_date" value="<?= $v('birth_date') ?>" min="1900-01-01" max="<?= date('Y-m-d', strtotime('-12 years')) ?>" autocomplete="bday" title="You must be at least 12 years old" required></div>
+    <p class="bcn-caption text-secondary-bcn mb-0">Must be 12 years old or older.</p>
     <?= $err('birth_date') ?>
   </div>
   <div class="bcn-field">
@@ -55,7 +56,7 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 
 <div class="bcn-auth-row">
   <div class="bcn-field">
-    <label class="bcn-field-label" for="<?= $prefix ?>Purok">Purok / Sitio <span class="bcn-req">*</span></label>
+    <label class="bcn-field-label" for="<?= $prefix ?>Purok">Purok <span class="bcn-req">*</span></label>
     <div class="bcn-box is-select<?= $inv('purok_id') ?>">
       <select id="<?= $prefix ?>Purok" name="purok_id" required>
         <option value="">Select purok</option>
@@ -66,7 +67,7 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
   </div>
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>House">House no. <span class="bcn-req">*</span></label>
-    <div class="bcn-box<?= $inv('house_no') ?>"><input id="<?= $prefix ?>House" name="house_no" value="<?= $v('house_no') ?>" inputmode="numeric" pattern="[0-9]{1,4}" maxlength="4" placeholder="e.g. 12" title="A number from 1 to 9999" required></div>
+    <div class="bcn-box<?= $inv('house_no') ?>"><input id="<?= $prefix ?>House" name="house_no" value="<?= $v('house_no') ?>" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" placeholder="e.g. 12" title="Numbers only, up to 3 digits" data-digits required></div>
     <?= $err('house_no') ?>
   </div>
 </div>
@@ -74,7 +75,7 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 <div class="bcn-auth-row">
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>Street">Street <span class="bcn-req">*</span></label>
-    <div class="bcn-box<?= $inv('street') ?>"><input id="<?= $prefix ?>Street" name="street" value="<?= $v('street') ?>" autocomplete="address-line1" maxlength="150" placeholder="e.g. Rizal St." required></div>
+    <div class="bcn-box<?= $inv('street') ?>"><input id="<?= $prefix ?>Street" name="street" class="bcn-upper" value="<?= $v('street') ?>" autocomplete="address-line1" maxlength="150" placeholder="e.g. Rizal St." required></div>
     <?= $err('street') ?>
   </div>
 </div>

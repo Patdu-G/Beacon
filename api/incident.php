@@ -1,8 +1,12 @@
 <?php
-/** GET ?id=BCN-0142 → {incident}. Residents can open only their own reports. */
 require __DIR__ . '/_bootstrap.php';
-require_method('GET');
-$user = api_user();
-$incident = find_incident((string) ($_GET['id'] ?? ''));
-if (!$incident || !can_view_incident($user, $incident)) fail(404, 'Report not found.');
-json_out(['incident' => incident_out($incident)]);
+Api::allow('GET');
+$user = ApiAuth::user();
+
+$id = Api::reportId((string) ($_GET['id'] ?? ''));
+$report = $id ? db_row('get_report', [
+    'p_report_id' => $id,
+    'p_user_id'   => $user['role'] === 'resident' ? (int) $user['user_id'] : null,
+]) : null;
+if (!$report) Api::fail(404, 'Report not found.');
+Api::json(['incident' => Presenter::report($report)]);

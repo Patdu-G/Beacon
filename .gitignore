@@ -4,3 +4,5 @@ includes/config.php
 # Photos sent by residents and responders
 uploads/incidents/*
 !uploads/incidents/.gitkeep
+# Signs the mobile app tokens (created on first use)
+includes/api-secret.php

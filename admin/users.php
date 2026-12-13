@@ -4,13 +4,11 @@ require __DIR__ . '/../includes/auth.php';
 $activePage = 'users';
 $icons = '../assets/img/icons/';
 
-// Users & Roles is admin-only (the database checks this again in every procedure)
 $currentUser = require_admin();
 $adminId = $currentUser['id'];
 $tab = in_array($_GET['tab'] ?? '', ['resident', 'official', 'responder', 'admin', 'pending'], true) ? $_GET['tab'] : 'all';
 $here = 'users.php' . ($tab === 'all' ? '' : '?tab=' . $tab);
 
-// ---------- Actions (POST → redirect → GET) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id     = (int) ($_POST['id'] ?? 0);
     $action = $_POST['action'] ?? '';
@@ -26,11 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             db_call('reject_user', ['p_admin_id' => $adminId, 'p_user_id' => $id]);
             $flash = ['secondary', "$name’s account was rejected and removed."];
         } elseif ($action === 'role' && isset($roles[$_POST['role'] ?? ''])) {
-            // Assign role (official / responder / admin) or Remove access (back to resident)
             if (!$id) throw new UserError('Choose a resident from the list.');
             $who = db_row('get_user', ['p_user_id' => $id]);
             if (!$who) throw new UserError('No user has ID ' . $id . '.');
-            // At most 2 admins (the database checks this too)
             if ($_POST['role'] === 'admin' && (int) db_row('count_users')['admins'] >= 2) {
                 throw new UserError('There can be at most 2 admins. Remove access from an admin first.');
             }
@@ -42,7 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? ['success', $who['full_name'] . '’s access was removed. They are a resident again. The change was logged.']
                 : ['success', $who['full_name'] . ' is now ' . $roles[$_POST['role']] . '. The change was logged.'];
         } elseif ($action === 'save' && $id) {
-            // Edit anyone's details (new accounts always sign up as residents)
             [$val, $e] = read_person_form($_POST);
             $val += ['id' => $id, 'position' => trim($_POST['position'] ?? ''),
                      'email' => strtolower(trim($_POST['email'] ?? '')), 'role' => $_POST['role'] ?? ''];
@@ -63,10 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $flash = $_SESSION['bcn_flash'] ?? null;
-$form  = $_SESSION['bcn_user_form'] ?? null;   // re-open the form after an error
+$form  = $_SESSION['bcn_user_form'] ?? null;
 unset($_SESSION['bcn_flash'], $_SESSION['bcn_user_form']);
 
-// ---------- Listing ----------
 $counts = db_row('count_users');
 $tabs = [
     'all'       => ['All users',  $counts['all_users']],
@@ -84,7 +78,6 @@ $pages   = max(1, (int) ceil($total / $perPage));
 $page    = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
 $visible = db_rows('search_users', ['p_tab' => $tab, 'p_limit' => $perPage, 'p_offset' => ($page - 1) * $perPage]);
 
-// Residents who can be given a role (Assign role picker)
 $residentList = db_rows('search_users', ['p_tab' => 'resident', 'p_limit' => 5000, 'p_offset' => 0]);
 $staffRoles = ['official' => 'Barangay official', 'responder' => 'Responder', 'admin' => 'Admin'];
 
@@ -232,7 +225,6 @@ $roleChip = [
   </section>
 </main>
 
-<!-- Edit a user's details. Everyone signs up as a resident; roles are given with "+ Add official / responder". -->
 <?php
   $val    = $form['val'] ?? [];
   $errors = $form['errors'] ?? [];
@@ -277,7 +269,6 @@ $roleChip = [
   </div>
 </div>
 
-<!-- Add official / responder: give a resident the official, responder or admin role -->
 <div class="modal fade" id="bcnRoleModal" tabindex="-1" aria-labelledby="bcnRoleModalTitle" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form class="modal-content bcn-modal" method="post" action="<?= e($here) ?>">
@@ -325,10 +316,9 @@ $roleChip = [
     const modal = document.getElementById('bcnUserModal');
     const form = modal.querySelector('form');
 
-    // "Add" empties the form; "Edit" fills it from the row (field names match the database columns)
     modal.addEventListener('show.bs.modal', ev => {
       const btn = ev.relatedTarget;
-      if (!btn) return;                       // re-opened after an error: keep what was typed
+      if (!btn) return;
       const u = JSON.parse(btn.dataset.user);
       form.reset();
       form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
@@ -342,7 +332,6 @@ $roleChip = [
     });
     if (modal.hasAttribute('data-reopen')) bootstrap.Modal.getOrCreateInstance(modal).show();
 
-    // Add official / responder: picking a name fills the ID, typing an ID fills the name
     const rName = document.getElementById('rName'), rId = document.getElementById('rId');
     const residents = Array.from(document.querySelectorAll('#rResidents option')).map(o => ({ name: o.value, id: o.dataset.id }));
     rName.addEventListener('input', () => {
@@ -355,7 +344,6 @@ $roleChip = [
     });
     document.getElementById('bcnRoleModal').addEventListener('show.bs.modal', ev => ev.target.querySelector('form').reset());
 
-    // Ask before rejecting an account or removing access
     document.querySelectorAll('[data-confirm]').forEach(btn => btn.addEventListener('click', ev => {
       if (!confirm(btn.dataset.confirm)) ev.preventDefault();
     }));

@@ -1,4 +1,3 @@
-// RS-01 Active incidents · RS-09 Resolved filter · RS-10 Duty sheet (On duty chip)
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';

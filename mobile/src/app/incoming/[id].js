@@ -1,4 +1,3 @@
-// RS-00 Incoming alert: full screen, vibrates until the responder opens or dismisses it
 import { LinearGradient } from 'expo-linear-gradient';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';

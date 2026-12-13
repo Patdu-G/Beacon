@@ -1,4 +1,3 @@
-// R-01 Home · R-02 Confirm report (sheet) · R-03 Report sent (sheet)
 import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
@@ -21,8 +20,8 @@ export default function Home() {
   const latest = reports.data?.reports?.[0];
   const live = alerts.data?.alerts?.find((a) => a.live);
 
-  const [sos, setSos] = useState(null);        // type being confirmed
-  const [sent, setSent] = useState(null);      // report that was just sent
+  const [sos, setSos] = useState(null);
+  const [sent, setSent] = useState(null);
   const [gps, setGps] = useState({ state: 'idle' });
   const [note, setNote] = useState('');
   const [photo, setPhoto] = useState(null);
@@ -34,7 +33,6 @@ export default function Home() {
     locate();
   };
 
-  // Exact location for responders. Falls back to the resident's purok.
   const locate = async () => {
     setGps({ state: 'finding' });
     try {
@@ -158,7 +156,6 @@ export default function Home() {
         </Sheet>
       </ScrollView>
 
-      {/* R-02 Confirm report */}
       <BottomSheet visible={!!sos} onClose={() => !busy && setSos(null)}>
         {t ? (
           <>
@@ -193,7 +190,6 @@ export default function Home() {
         ) : null}
       </BottomSheet>
 
-      {/* R-03 Report sent */}
       <BottomSheet visible={!!sent} onClose={() => setSent(null)}>
         {sent ? (
           <>

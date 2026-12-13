@@ -1,4 +1,3 @@
-// Shared building blocks styled after the Figma components (Button, Status Badge, cards, header, sheets)
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef } from 'react';
 import {
@@ -10,7 +9,6 @@ import { router } from 'expo-router';
 import { colors, fonts, gradient, incidentTypes, statusInfo, type } from '../lib/theme';
 import { ChevronLeft, TypeGlyph } from './icons';
 
-// ---------- Button (Primary, Secondary/gold, Outline, Ghost) ----------
 export function Button({ title, onPress, variant = 'primary', icon: Icon, loading, disabled, style }) {
   const v = buttonStyles[variant];
   return (
@@ -23,7 +21,7 @@ export function Button({ title, onPress, variant = 'primary', icon: Icon, loadin
       {loading ? <ActivityIndicator color={v.text.color} /> : (
         <>
           {Icon ? <Icon size={20} color={v.text.color} /> : null}
-          <Text style={[type.button, v.text]}>{title}</Text>
+          <Text style={[type.button, v.text, { textAlign: 'center', flexShrink: 1 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{title}</Text>
         </>
       )}
     </Pressable>
@@ -37,7 +35,6 @@ const buttonStyles = {
   outlineWhite: { box: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.5)' }, text: { color: '#fff' } },
 };
 
-// ---------- Status badge ----------
 export function StatusBadge({ status }) {
   const s = statusInfo[status] || statusInfo.received;
   return (
@@ -48,7 +45,6 @@ export function StatusBadge({ status }) {
   );
 }
 
-// ---------- Incident type icon in a soft box ----------
 export function TypeIcon({ kind, size = 44, round }) {
   const Glyph = TypeGlyph[kind] || TypeGlyph.fire;
   const t = incidentTypes[kind];
@@ -60,7 +56,6 @@ export function TypeIcon({ kind, size = 44, round }) {
   );
 }
 
-// ---------- Cards ----------
 export function Card({ children, style, onPress, soft }) {
   const box = [styles.card, soft && { backgroundColor: colors.offWhite }, style];
   if (onPress) return <Pressable onPress={onPress} style={({ pressed }) => [box, pressed && { opacity: 0.85 }]}>{children}</Pressable>;
@@ -71,7 +66,6 @@ export function SectionTitle({ children, style }) {
   return <Text style={[type.h3, style]}>{children}</Text>;
 }
 
-// ---------- Red gradient header (status bar area included) ----------
 export function RedHeader({ title, subtitle, back, right, children, paddingBottom = 48 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -95,7 +89,6 @@ export function RedHeader({ title, subtitle, back, right, children, paddingBotto
   );
 }
 
-/** White rounded sheet that overlaps the red header, like the Figma screens */
 export function Sheet({ children, style }) {
   return <View style={[styles.sheet, style]}>{children}</View>;
 }
@@ -109,7 +102,6 @@ export function HeaderIconButton({ icon: Icon, onPress, label, dot }) {
   );
 }
 
-// ---------- Bottom sheet modal ----------
 export function BottomSheet({ visible, onClose, children }) {
   const insets = useSafeAreaInsets();
   const slide = useRef(new Animated.Value(0)).current;
@@ -131,7 +123,6 @@ export function BottomSheet({ visible, onClose, children }) {
   );
 }
 
-/** Coloured circle with an icon, used at the top of sheets */
 export function IconDisc({ icon: Icon, bg = colors.red, color = '#fff', size = 60 }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -140,7 +131,6 @@ export function IconDisc({ icon: Icon, bg = colors.red, color = '#fff', size = 6
   );
 }
 
-// ---------- Form fields ----------
 export function Field({ label, optional, error, prefix, style, inputStyle, right, ...input }) {
   return (
     <View style={[{ gap: 6 }, style]}>
@@ -180,7 +170,6 @@ export function Chip({ label, active, onPress }) {
   );
 }
 
-// ---------- States ----------
 export function Loading() {
   return <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={colors.red} size="large" /></View>;
 }
@@ -205,7 +194,7 @@ export function Empty({ text }) {
 }
 
 const styles = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, paddingHorizontal: 20, borderRadius: 14 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52, paddingHorizontal: 16, borderRadius: 14 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 5, paddingLeft: 10, paddingRight: 12, borderRadius: 999 },
   badgeDot: { width: 8, height: 8, borderRadius: 4 },
   badgeText: { fontFamily: fonts.semi, fontSize: 12, letterSpacing: 0.5 },

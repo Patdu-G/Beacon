@@ -1,4 +1,3 @@
-// Small key/value store: SecureStore on phones (encrypted), localStorage on the web preview.
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 

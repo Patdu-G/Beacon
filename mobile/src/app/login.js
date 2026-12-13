@@ -1,4 +1,3 @@
-// M-00 · Login (all roles). Residents land on resident tabs, responders on responder tabs.
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Linking from 'expo-linking';
 import { Redirect, router } from 'expo-router';
@@ -73,7 +72,6 @@ export default function Login() {
 
           <View style={{ flex: 1 }} />
 
-          {/* Which computer runs XAMPP. Usually right automatically; change it if the phone can't connect. */}
           {editServer ? (
             <View style={{ gap: 8 }}>
               <Field label="Server address" value={server} onChangeText={setServer} autoCapitalize="none" keyboardType="url" />

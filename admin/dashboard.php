@@ -8,7 +8,6 @@ $today = date('l, F j, Y · g:i A');
 
 $c    = db_row('get_dashboard_counts');
 $live = db_rows('get_live_reports');
-// Live incidents shows only open reports; resolved ones are in Incident History
 $open = array_values(array_filter($live, fn($r) => $r['status'] !== 'resolved'));
 
 $newest = current(array_filter($live, fn($r) => $r['status'] === 'received' && !$r['main_report_id'])) ?: null;

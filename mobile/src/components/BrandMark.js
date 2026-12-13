@@ -3,7 +3,6 @@ import { SvgXml } from 'react-native-svg';
 import { BRAND_MARK_SVG } from '../lib/brand';
 import { fonts } from '../lib/theme';
 
-/** BEACON logo + wordmark (white, for red backgrounds) */
 export default function BrandMark({ size = 44, sub = true }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

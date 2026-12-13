@@ -1,4 +1,3 @@
-// The phone's GPS position (null until allowed and found). Used for distances to incidents.
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 

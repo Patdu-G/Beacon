@@ -1,4 +1,3 @@
-// RS-05 Navigate: route on the barangay map from the hall, plus real turn-by-turn in Google Maps
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -14,7 +13,7 @@ import { useApi } from '../../lib/useApi';
 import { useMyLocation } from '../../lib/useMyLocation';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const HALL = [430, 166]; // road in front of the barangay hall (map pixels)
+const HALL = [430, 166];
 
 export default function NavigateScreen() {
   const { id } = useLocalSearchParams();
@@ -25,10 +24,9 @@ export default function NavigateScreen() {
   const [error, setError] = useState('');
   const i = data?.incident;
   const dest = i?.mapPoint || [380, 230];
-  // Along the road from the hall, then up/down to the incident
   const route = `M${HALL[0]} ${HALL[1]} L${dest[0]} ${HALL[1]} L${dest[0]} ${dest[1] - 4}`;
   const meters = distanceM(me, i?.gps);
-  const minutes = meters != null ? Math.max(1, Math.round(meters / 80)) : null; // walking ≈ 80 m/min
+  const minutes = meters != null ? Math.max(1, Math.round(meters / 80)) : null;
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace(`/incident/${id}`));
 

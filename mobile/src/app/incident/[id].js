@@ -1,4 +1,3 @@
-// RS-02 Incident detail → Mark as Responding → RS-04 Responding & resolve → RS-03 Confirm resolve → RS-07
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -129,7 +128,6 @@ export default function IncidentDetail() {
             <Timeline incident={i} detail={(s) => ({ responder: i.responder?.name, resolved: outcomes[i.outcome]?.label }[s.key])} />
           </View>
 
-          {/* RS-04 · Resolve this incident (only the responder who took it) */}
           {mine && i.status === 'responding' ? (
             <View style={{ gap: 12 }}>
               <View style={styles.divider} />
@@ -160,7 +158,6 @@ export default function IncidentDetail() {
         </View>
       </ScrollView>
 
-      {/* Action bar */}
       {i.status !== 'resolved' ? (
         <View style={[styles.bar, { paddingBottom: insets.bottom + 14 }]}>
           <Button title="Navigate" variant="outline" onPress={() => router.push(`/navigate/${i.id}`)} style={{ flex: 1 }} />
@@ -172,7 +169,6 @@ export default function IncidentDetail() {
         </View>
       ) : null}
 
-      {/* RS-03 Confirm resolve */}
       <BottomSheet visible={confirm} onClose={() => !busy && setConfirm(false)}>
         <IconDisc icon={Check} bg={colors.resolvedDot} />
         <View style={{ gap: 4 }}>

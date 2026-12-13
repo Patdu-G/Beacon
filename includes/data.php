@@ -161,7 +161,7 @@ function read_person_form(array $in): array
         'birth_date'     => $in['birth_date'] ?? '',
         'mobile_no'      => mobile_for_db($in['mobile_no'] ?? ''),
         'purok_id'       => (int) ($in['purok_id'] ?? 0),
-        'street'         => trim($in['street'] ?? '') ?: null,   // optional
+        'street'         => trim($in['street'] ?? '') ?: null,
         'house_no'       => trim((string) ($in['house_no'] ?? '')),
         'home_latitude'  => is_numeric($in['home_latitude'] ?? null) ? (float) $in['home_latitude'] : null,
         'home_longitude' => is_numeric($in['home_longitude'] ?? null) ? (float) $in['home_longitude'] : null,

@@ -4,7 +4,6 @@ require __DIR__ . '/../includes/auth.php';
 $currentUser = require_resident();
 
 $activePage = 'reports';
-// get_report with the resident's id returns the report only if they sent it
 $report = db_row('get_report', ['p_report_id' => (int) ($_GET['id'] ?? 0), 'p_user_id' => $currentUser['id']]);
 
 if (!$report) {
@@ -15,7 +14,6 @@ if ($report) {
   $type = $incidentTypes[$report['incident_type']]['label'];
   $responder = $report['responder_name'];
 
-  // The four steps: done when its time is filled in, "now" while the responder is on the way
   $steps = [
     ['Report sent',          $report['created_at'],   'Your location was shared with the barangay', ''],
     ['Responder on the way', $report['responded_at'], $responder . ($report['eta_minutes'] ? ' · arriving in about ' . $report['eta_minutes'] . ' min' : ''), 'Waiting for a responder to accept'],
@@ -74,7 +72,6 @@ $pageTitle = $report ? 'Report #' . $report['report_code'] : 'Report not found';
 
       <div class="bcn-res-grid is-detail">
         <div class="d-flex flex-column gap-4">
-          <!-- Status timeline -->
           <section class="bcn-card bcn-res-card">
             <h2 class="bcn-h3 mb-0">Report status</h2>
             <ol class="bcn-res-steps">
@@ -90,7 +87,6 @@ $pageTitle = $report ? 'Report #' . $report['report_code'] : 'Report not found';
             </ol>
           </section>
 
-          <!-- What the resident sent -->
           <section class="bcn-card bcn-res-card">
             <h2 class="bcn-h3 mb-0">What you sent</h2>
             <div class="bcn-res-note">
@@ -108,7 +104,6 @@ $pageTitle = $report ? 'Report #' . $report['report_code'] : 'Report not found';
         </div>
 
         <aside class="d-flex flex-column gap-4">
-          <!-- Responder -->
           <section class="bcn-card bcn-res-card">
             <h2 class="bcn-h3 mb-0">Your responder</h2>
             <?php if ($responder): ?>
@@ -127,7 +122,6 @@ $pageTitle = $report ? 'Report #' . $report['report_code'] : 'Report not found';
             <?php endif; ?>
           </section>
 
-          <!-- Map -->
           <section class="bcn-card bcn-res-card">
             <h2 class="bcn-h3 mb-0">Reported location</h2>
             <?= map_tag('bcnReportMap', $map) ?>

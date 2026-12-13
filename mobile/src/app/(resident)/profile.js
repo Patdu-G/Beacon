@@ -1,4 +1,3 @@
-// R-08 Profile
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import AccountSection from '../../components/AccountSection';

@@ -1,5 +1,3 @@
-// Brgy. Wawa map — the same drawing as the web dashboard map (760 × 532 map pixels).
-// Pins and "you" use map pixels too, e.g. Purok 3 ≈ [125, 264] (incident.mapPoint from the API).
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
@@ -11,7 +9,6 @@ const BLOCKS = [[38,38,171,114],[238,38,133,114],[399,38,105,114],[38,181,171,10
 const ROADS = [[0,160,760,13],[0,296,760,10],[217,0,13,532],[380,0,10,494],[513,0,11,494],[0,19,760,6]];
 const LABELS = [['PUROK 1',57,57],['PUROK 2',257,57],['PUROK 3',57,200],['PUROK 4',257,200],['PUROK 5',551,200],['PUROK 6',257,328],['PARK',570,95]];
 
-/** A map pin (40 × 50) whose tip sits on the point. */
 export function Pin({ kind = 'fire', size = 1 }) {
   const Glyph = TypeGlyph[kind] || TypeGlyph.fire;
   return (

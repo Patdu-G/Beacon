@@ -1,4 +1,3 @@
-// Status timeline with done / now / waiting steps (R-04, RS-02/04)
 import { StyleSheet, Text, View } from 'react-native';
 import { Check } from './icons';
 import { timeOfDay } from '../lib/format';

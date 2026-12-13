@@ -1,4 +1,3 @@
-// R-06 Alert details
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';

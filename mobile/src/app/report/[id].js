@@ -1,4 +1,3 @@
-// R-04 Report details (resident). Refreshes every 10 seconds so the status changes live.
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';

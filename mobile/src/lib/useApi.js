@@ -1,4 +1,3 @@
-// Load data from the API when a screen opens (and every `poll` ms while it stays open).
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { api } from './api';
@@ -31,7 +30,7 @@ export function useApi(path, { poll } = {}) {
       if (!poll) return undefined;
       const t = setInterval(load, poll);
       return () => clearInterval(t);
-    }, [load, poll, path]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [load, poll, path])
   );
 
   return { data, setData, error, loading, refreshing, reload: load, onRefresh: () => load('pull') };

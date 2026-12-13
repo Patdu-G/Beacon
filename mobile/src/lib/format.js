@@ -1,4 +1,3 @@
-// Dates and numbers shown the same way as the web pages
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function timeOfDay(iso) {
@@ -39,13 +38,11 @@ export function minutesBetween(a, b) {
   return Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000));
 }
 
-/** 09171234567 → 0917 123 4567 */
 export function mobile(n) {
   const d = String(n || '').replace(/\D/g, '');
   return d.length === 11 ? `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}` : n || '';
 }
 
-/** Distance in metres between two GPS points */
 export function distanceM(a, b) {
   if (!a || !b) return null;
   const R = 6371000, toRad = (x) => (x * Math.PI) / 180;

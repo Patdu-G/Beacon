@@ -1,4 +1,3 @@
-// Bottom navigation styled like the Figma "Bottom nav" (white, red active item)
 import { colors, fonts } from '../lib/theme';
 
 export const tabScreenOptions = {

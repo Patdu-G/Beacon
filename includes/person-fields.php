@@ -72,7 +72,7 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
   </div>
 </div>
 
-<?php if ($prefix !== 'su'): /* Sign up does not ask for the street */ ?>
+<?php if ($prefix !== 'su'):  ?>
 <div class="bcn-auth-row">
   <div class="bcn-field">
     <label class="bcn-field-label" for="<?= $prefix ?>Street">Street <span class="bcn-opt">(optional)</span></label>

@@ -1,6 +1,3 @@
-// Responders: opens the full-screen "new incident" alert (Figma RS-00).
-// Works two ways: tapping a push notification (development build), and checking for
-// new incidents every 10 seconds while the app is open (also works in Expo Go).
 import * as Notifications from 'expo-notifications';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -15,7 +12,6 @@ export default function IncomingWatcher() {
   const path = useRef(pathname);
   path.current = pathname;
 
-  // Push notification taps → the right screen
   useEffect(() => {
     if (Platform.OS === 'web' || !user) return;
     const sub = Notifications.addNotificationResponseReceivedListener((r) => {
@@ -27,7 +23,6 @@ export default function IncomingWatcher() {
     return () => sub.remove();
   }, [user]);
 
-  // Poll for new incidents (on-duty responders only)
   useEffect(() => {
     if (!user || user.role !== 'responder' || !user.onDuty) {
       seen.current = null;
@@ -40,7 +35,7 @@ export default function IncomingWatcher() {
         const { incidents } = await api('incidents.php?filter=new');
         const ids = incidents.map((i) => i.id);
         if (seen.current === null) {
-          seen.current = new Set(ids); // don't alert for incidents that were already waiting when the app opened
+          seen.current = new Set(ids);
           return;
         }
         const fresh = ids.find((id) => !seen.current.has(id));

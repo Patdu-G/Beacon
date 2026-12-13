@@ -1,4 +1,3 @@
-// Who is signed in. Wrap the app in <AuthProvider> and read it with useAuth().
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api, loadServer, setToken, setUnauthorizedHandler } from './api';
 import { getItem, removeItem, setItem } from './storage';
@@ -17,7 +16,6 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
-  // Restore the last session
   useEffect(() => {
     setUnauthorizedHandler(() => clear());
     (async () => {

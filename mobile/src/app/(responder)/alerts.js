@@ -1,4 +1,3 @@
-// RS-12 Alerts
 import { View } from 'react-native';
 import AlertFeed from '../../components/AlertFeed';
 import { RedHeader } from '../../components/ui';

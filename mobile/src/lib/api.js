@@ -1,14 +1,9 @@
-// Talks to the PHP API in the Beacon project (api/*.php).
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { getItem, setItem } from './storage';
 
 const SERVER_KEY = 'beacon.server';
 
-/**
- * Where the API lives. While developing, Expo runs on your laptop, and so does XAMPP,
- * so we use the same computer's address: http://<laptop IP>/Beacon/api
- */
 export function defaultServer() {
   if (Platform.OS === 'web' && typeof location !== 'undefined') return `${location.origin}/Beacon/api`;
   const host = (Constants.expoConfig?.hostUri || '').split(':')[0];
@@ -30,7 +25,6 @@ export async function saveServer(url) {
   await setItem(SERVER_KEY, server);
   return server;
 }
-/** The web project's root, e.g. http://192.168.1.10/Beacon (for links like the sign-up page) */
 export function siteRoot() {
   return getServer().replace(/\/api$/, '');
 }
@@ -47,11 +41,6 @@ export class ApiError extends Error {
   }
 }
 
-/**
- * api('reports.php')                                   GET
- * api('reports.php', { method: 'POST', form })         multipart (photo uploads)
- * api('me.php', { method: 'POST', json: { name } })    JSON
- */
 export async function api(path, { method = 'GET', json, form } = {}) {
   const headers = { Accept: 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -85,7 +74,6 @@ export async function api(path, { method = 'GET', json, form } = {}) {
 }
 
 let onUnauthorized = null;
-/** Called when the server says the token is no longer valid (signs the user out). */
 export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn;
 }

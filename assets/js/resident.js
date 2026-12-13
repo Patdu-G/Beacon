@@ -55,7 +55,6 @@
       if (ev.detail.accuracy === null) gpsText.textContent = 'Pin placed by you';
     });
 
-    // Choosing a photo shows its name and a "Remove photo" button; removing it sends the report without one
     function clearPhoto() {
       photo.value = '';
       photoLabel.textContent = 'Add a photo (optional)';

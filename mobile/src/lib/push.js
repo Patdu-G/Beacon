@@ -1,5 +1,3 @@
-// Push notifications. They need a development build: Expo Go on Android has no remote push
-// since SDK 53, so there the app falls back to checking for new incidents every few seconds.
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -25,7 +23,6 @@ export const canUsePush = () =>
 export async function registerForPush() {
   try {
     if (Platform.OS === 'android') {
-      // Channels must exist before asking for permission on Android 13+
       await Notifications.setNotificationChannelAsync('emergency', {
         name: 'Emergency alerts',
         importance: Notifications.AndroidImportance.MAX,
@@ -39,7 +36,7 @@ export async function registerForPush() {
     }
     if (!canUsePush()) return null;
     const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-    if (!projectId) return null; // run `npx eas-cli init` once to get a project id
+    if (!projectId) return null;
 
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') ({ status } = await Notifications.requestPermissionsAsync());

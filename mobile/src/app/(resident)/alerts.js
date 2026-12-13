@@ -1,4 +1,3 @@
-// R-07 Alerts (also opened by the bell on Home)
 import { View } from 'react-native';
 import AlertFeed from '../../components/AlertFeed';
 import { RedHeader } from '../../components/ui';

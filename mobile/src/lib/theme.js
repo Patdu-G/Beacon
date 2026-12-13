@@ -1,4 +1,3 @@
-// BEACON design tokens (same values as the Figma variables and assets/css/beacon.css)
 export const colors = {
   red: '#c8102e',
   redDeep: '#7a0a18',

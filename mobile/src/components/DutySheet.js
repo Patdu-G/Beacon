@@ -1,4 +1,3 @@
-// RS-10 Duty status sheet
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Clock } from './icons';

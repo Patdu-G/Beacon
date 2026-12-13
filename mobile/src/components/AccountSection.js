@@ -1,4 +1,3 @@
-// Notification switches, Change password and Log out — shared by both profiles (R-08, RS-13)
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

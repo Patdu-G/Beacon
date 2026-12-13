@@ -1,4 +1,3 @@
-// Alerts tab list (resident R-07 and responder RS-12): live alert card + notification feed.
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';

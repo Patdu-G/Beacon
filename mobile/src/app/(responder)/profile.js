@@ -1,4 +1,3 @@
-// RS-13 Profile
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import AccountSection from '../../components/AccountSection';

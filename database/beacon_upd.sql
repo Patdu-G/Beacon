@@ -37,7 +37,6 @@ CREATE TABLE users (
     birth_date              date         NOT NULL,
     mobile_no               varchar(13)  NOT NULL,
     purok_id                integer      NOT NULL,
-    street                  varchar(150),          -- optional (not asked at sign-up)
     house_no                integer      NOT NULL,
     home_latitude           numeric(10,7),
     home_longitude          numeric(10,7),
@@ -346,7 +345,7 @@ SELECT u.user_id,
        full_name(u.first_name, u.middle_name, u.last_name) AS full_name,
        u.first_name, u.middle_name, u.last_name,
        u.gender, u.birth_date, u.mobile_no,
-       u.purok_id, p.name AS purok_name, u.street, u.house_no,
+       u.purok_id, p.name AS purok_name, u.house_no,
        u.home_latitude, u.home_longitude,
        u.email, u.role, u.position, u.account_status,
        u.emergency_contact_name, u.emergency_contact_no,
@@ -874,7 +873,7 @@ CREATE OR REPLACE PROCEDURE create_user(
     p_actor_id integer,
     p_first_name text, p_middle_name text, p_last_name text,
     p_gender text, p_birth_date date, p_mobile_no text,
-    p_purok_id integer, p_street text, p_house_no integer,
+    p_purok_id integer, p_house_no integer,
     p_home_latitude numeric, p_home_longitude numeric,
     p_email text, p_password_hash text,
     p_role text DEFAULT 'resident', p_position text DEFAULT NULL,
@@ -905,10 +904,10 @@ BEGIN
     END IF;
 
     INSERT INTO users (first_name, middle_name, last_name, gender, birth_date, mobile_no,
-                       purok_id, street, house_no, home_latitude, home_longitude,
+                       purok_id, house_no, home_latitude, home_longitude,
                        email, password_hash, role, position, account_status)
     VALUES (p_first_name, p_middle_name, p_last_name, p_gender, p_birth_date, p_mobile_no,
-            p_purok_id, p_street, p_house_no, p_home_latitude, p_home_longitude,
+            p_purok_id, p_house_no, p_home_latitude, p_home_longitude,
             p_email, p_password_hash, p_role,
             CASE WHEN p_role <> 'resident' THEN nullif(btrim(p_position), '') END,
             CASE WHEN p_actor_id IS NULL THEN 'pending' ELSE 'verified' END)
@@ -926,7 +925,7 @@ CREATE OR REPLACE PROCEDURE update_user(
     p_actor_id integer, p_user_id integer,
     p_first_name text, p_middle_name text, p_last_name text,
     p_gender text, p_birth_date date, p_mobile_no text,
-    p_purok_id integer, p_street text, p_house_no integer,
+    p_purok_id integer, p_house_no integer,
     p_home_latitude numeric DEFAULT NULL, p_home_longitude numeric DEFAULT NULL,
     p_position text DEFAULT NULL,
     p_emergency_contact_name text DEFAULT NULL, p_emergency_contact_no text DEFAULT NULL)
@@ -954,7 +953,6 @@ BEGIN
         birth_date     = p_birth_date,
         mobile_no      = p_mobile_no,
         purok_id       = p_purok_id,
-        street         = p_street,
         house_no       = p_house_no,
         home_latitude  = coalesce(p_home_latitude,  home_latitude),
         home_longitude = coalesce(p_home_longitude, home_longitude),
@@ -1273,18 +1271,17 @@ $$;
 
 -- ------------------------------------------------------------
 -- 1. Tidy names and email before saving (data validation)
---    Names, street and position become UPPERCASE; email becomes lowercase.
+--    Names and position become UPPERCASE; email becomes lowercase.
 -- ------------------------------------------------------------
 CREATE OR REPLACE FUNCTION users_clean()
 RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp
 AS $$
 BEGIN
-    -- Names, street and position are saved in UPPERCASE, however they were typed
+    -- Names and position are saved in UPPERCASE, however they were typed
     NEW.first_name  := upper(btrim(regexp_replace(NEW.first_name, '\s+', ' ', 'g')));
     NEW.middle_name := upper(nullif(btrim(regexp_replace(NEW.middle_name, '\s+', ' ', 'g')), ''));
     NEW.last_name   := upper(btrim(regexp_replace(NEW.last_name, '\s+', ' ', 'g')));
-    NEW.street      := upper(nullif(btrim(regexp_replace(NEW.street, '\s+', ' ', 'g')), ''));
     NEW.email       := lower(btrim(NEW.email));
     NEW.position    := upper(nullif(btrim(NEW.position), ''));
     NEW.emergency_contact_name := upper(nullif(btrim(NEW.emergency_contact_name), ''));

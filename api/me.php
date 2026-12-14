@@ -12,7 +12,7 @@ if ($method === 'POST') {
         'p_actor_id' => $me, 'p_user_id' => $me,
         'p_first_name' => $user['first_name'], 'p_middle_name' => $user['middle_name'], 'p_last_name' => $user['last_name'],
         'p_gender' => $user['gender'], 'p_birth_date' => $user['birth_date'], 'p_mobile_no' => $user['mobile_no'],
-        'p_purok_id' => (int) $user['purok_id'], 'p_street' => $user['street'], 'p_house_no' => (int) $user['house_no'],
+        'p_purok_id' => (int) $user['purok_id'], 'p_house_no' => (int) $user['house_no'],
         'p_emergency_contact_name' => null, 'p_emergency_contact_no' => null,
     ];
 
@@ -38,13 +38,10 @@ if ($method === 'POST') {
     }
     if (array_key_exists('address', $in)) {
         $address = trim((string) $in['address']);
-        if (!preg_match('/^(\d{1,3})\b\s*(.*)$/s', $address, $m) || (int) $m[1] < 1) {
-            $errors['address'] = 'Start with your house number (up to 3 digits), then the street.';
-        } elseif (mb_strlen($m[2]) > 150) {
-            $errors['address'] = 'Keep the street under 150 characters.';
+        if (!preg_match('/^\d{1,3}$/', $address) || (int) $address < 1) {
+            $errors['address'] = 'Enter your house number using numbers only, up to 3 digits.';
         } else {
-            $args['p_house_no'] = (int) $m[1];
-            $args['p_street'] = trim($m[2], " ,") ?: null;
+            $args['p_house_no'] = (int) $address;
         }
     }
     if (array_key_exists('emergencyName', $in)) {

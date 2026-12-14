@@ -16,7 +16,7 @@ if ($currentUser['roleKey'] !== 'admin') unset($navGroups['ADMINISTRATION']);
 ?>
 <aside class="bcn-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="bcnSidebar" aria-label="Main navigation">
   <div class="bcn-brand">
-    <img src="<?= $icons ?>brand-mark.svg" width="44" height="44" alt="">
+    <img src="../assets/img/beacon-logo.svg" width="42" height="48" alt="BEACON logo">
     <div class="bcn-wordmark">
       <span class="bcn-wordmark-title">BEACON</span>
       <span class="bcn-wordmark-sub">Barangay Wawa · Tanauan City</span>

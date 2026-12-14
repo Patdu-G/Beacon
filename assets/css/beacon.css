@@ -654,13 +654,12 @@ html, body { height: 100%; }
 }
 .bcn-auth-brand::before { left: -20%; top: -25%; width: 70%; height: 55%; background: rgba(255, 120, 140, 0.18); filter: blur(90px); }
 .bcn-auth-brand::after { right: -25%; bottom: -30%; width: 80%; height: 60%; background: rgba(245, 184, 0, 0.16); filter: blur(110px); }
-.bcn-auth-ring {
+.bcn-auth-seal {
   position: absolute; right: -24%; top: 50%;
-  width: clamp(300px, 21vw, 400px); aspect-ratio: 1;
+  width: clamp(380px, 27vw, 520px); aspect-ratio: 1;
   transform: translateY(-48%);
-  border: clamp(36px, 2.9vw, 56px) solid rgba(255, 255, 255, 0.06);
-  border-radius: 50%;
-  pointer-events: none;
+  opacity: 0.09;
+  pointer-events: none; user-select: none;
 }
 .bcn-auth-glow { display: none; }
 .bcn-auth-logo { position: relative; z-index: 1; padding: 0; }

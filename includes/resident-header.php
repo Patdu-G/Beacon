@@ -29,7 +29,7 @@ $notifications = array_map(function ($n) use ($incidentTypes) {
 <header class="bcn-res-header">
   <div class="bcn-res-bar">
     <a href="index.php" class="bcn-brand bcn-res-brand">
-      <img src="../assets/img/icons/brand-mark.svg" width="44" height="44" alt="">
+      <img src="../assets/img/beacon-logo.svg" width="42" height="48" alt="BEACON logo">
       <span class="bcn-wordmark">
         <span class="bcn-wordmark-title">BEACON</span>
         <span class="bcn-wordmark-sub">Barangay Wawa · Tanauan City</span>

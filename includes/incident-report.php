@@ -22,7 +22,7 @@ $details = [
 <article class="bcn-report" id="report-<?= $r['report_id'] ?>">
   <header class="bcn-report-head">
     <div class="bcn-report-brand">
-      <img src="<?= $icons ?>brand-mark.svg" width="40" height="40" alt="">
+      <img src="<?= $root ?>assets/img/beacon-logo.svg" width="38" height="44" alt="BEACON logo">
       <div>
         <strong>BEACON</strong>
         <span>Barangay Wawa · Tanauan City, Batangas</span>

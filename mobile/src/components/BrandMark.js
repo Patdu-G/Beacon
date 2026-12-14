@@ -1,12 +1,12 @@
 import { Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import { BRAND_MARK_SVG } from '../lib/brand';
+import { BRAND_MARK_RATIO, BRAND_MARK_SVG } from '../lib/brand';
 import { fonts } from '../lib/theme';
 
 export default function BrandMark({ size = 44, sub = true }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <SvgXml xml={BRAND_MARK_SVG} width={size} height={size} />
+      <SvgXml xml={BRAND_MARK_SVG} width={Math.round(size * BRAND_MARK_RATIO)} height={size} />
       <View>
         <Text style={{ fontFamily: fonts.displayHeavy, fontSize: 22, lineHeight: 26, letterSpacing: 0.9, color: '#fff' }}>BEACON</Text>
         {sub ? <Text style={{ fontFamily: fonts.medium, fontSize: 12, lineHeight: 16, color: '#fff4cc' }}>Barangay Wawa · Tanauan City</Text> : null}

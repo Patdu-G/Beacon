@@ -94,7 +94,11 @@ $home = $val['home_latitude'] !== null ? [(float) $val['home_latitude'], (float)
         <span class="bcn-res-id-avatar"><?= e($currentUser['initials']) ?></span>
         <h2 class="bcn-h3 mb-0"><?= e($currentUser['name']) ?></h2>
         <p class="bcn-body text-secondary-bcn mb-0">Resident · <?= e($currentUser['purok']) ?>, Brgy. Wawa</p>
-        <span class="bcn-res-verified"><?= icon('check', 14) ?>Verified resident</span>
+        <?php if ($currentUser['account_status'] === 'verified'): ?>
+          <span class="bcn-res-verified"><?= icon('check', 14) ?>Verified resident</span>
+        <?php else: ?>
+          <span class="bcn-res-verified is-pending" title="The barangay is still checking your account"><?= icon('nav-clock', 14) ?>Pending verification</span>
+        <?php endif; ?>
         <p class="bcn-caption text-secondary-bcn mb-0"><?= e($currentUser['email']) ?></p>
       </section>
 

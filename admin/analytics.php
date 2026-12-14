@@ -46,6 +46,13 @@ $byHour = array_map(fn($short, $full, $n) => ['label' => $short, 'full' => $full
 $resp = db_rows('responder_summary', $scope);
 
 $chartData = ['overTime' => $overTime, 'byPurok' => $byPurok, 'byHour' => $byHour];
+$chartCards = [
+    'wide'   => [['overTime', $overTimeTitle, 'columns']],
+    'thirds' => [['byPurok', 'By purok', 'hbars'], ['byHour', 'By time of day', 'columns']],
+];
+$viewToggle = '<div class="bcn-an-toggle" role="group" aria-label="View">'
+    . '<button type="button" class="active" data-view="chart">Chart</button><button type="button" data-view="table">Table</button>'
+    . '</div>';
 
 function analytics_url(array $f): string
 {
@@ -55,14 +62,7 @@ function analytics_url(array $f): string
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Analytics · BEACON</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="../assets/css/beacon.css" rel="stylesheet">
+<?php $pageTitle = 'Analytics'; require __DIR__ . '/../includes/admin-head.php'; ?>
 </head>
 <body class="bcn-app">
 
@@ -82,32 +82,7 @@ function analytics_url(array $f): string
   </header>
 
   <form class="bcn-filters" method="get" action="analytics.php" id="bcnFilters">
-    <label class="bcn-select bcn-w-230">
-      <span class="bcn-select-label">Period:</span>
-      <select name="date" aria-label="Period">
-        <?php foreach ($presets as $key => [$label]): ?>
-          <option value="<?= $key ?>"<?= $filters['date'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <label class="bcn-select bcn-w-170">
-      <span class="bcn-select-label">Type:</span>
-      <select name="type" aria-label="Incident type">
-        <option value="all">All types</option>
-        <?php foreach ($incidentTypes as $key => $t): ?>
-          <option value="<?= $key ?>"<?= $filters['type'] === $key ? ' selected' : '' ?>><?= e($t['label']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <label class="bcn-select bcn-w-180">
-      <span class="bcn-select-label">Purok:</span>
-      <select name="purok" aria-label="Purok">
-        <option value="all">All puroks</option>
-        <?php foreach (puroks() as $id => $p): ?>
-          <option value="<?= $id ?>"<?= $filters['purok'] === $id ? ' selected' : '' ?>><?= e($p['name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
+    <?php $selects = filter_selects(['date' => 'Period', 'type', 'purok']); require __DIR__ . '/../includes/filter-selects.php'; ?>
     <?php if (analytics_url($filters) !== ''): ?>
       <a href="analytics.php" class="bcn-link-muted">Clear filters</a>
     <?php endif; ?>
@@ -127,22 +102,20 @@ function analytics_url(array $f): string
   </section>
 
   <section class="bcn-an-grid is-wide-left">
-    <article class="bcn-card bcn-an-card" data-chart="overTime" data-kind="columns" data-unit="incidents">
+<?php foreach ($chartCards['wide'] as [$key, $title, $kind]): ?>
+    <article class="bcn-card bcn-an-card" data-chart="<?= $key ?>" data-kind="<?= $kind ?>" data-unit="incidents">
       <header class="bcn-an-head">
-        <h2 class="bcn-h3 mb-0"><?= e($overTimeTitle) ?></h2>
-        <div class="bcn-an-toggle" role="group" aria-label="View">
-          <button type="button" class="active" data-view="chart">Chart</button><button type="button" data-view="table">Table</button>
-        </div>
+        <h2 class="bcn-h3 mb-0"><?= e($title) ?></h2>
+        <?= $viewToggle ?>
       </header>
       <div class="bcn-an-body"></div>
     </article>
+<?php endforeach; ?>
 
     <article class="bcn-card bcn-an-card" data-kind="static">
       <header class="bcn-an-head">
         <h2 class="bcn-h3 mb-0">By type</h2>
-        <div class="bcn-an-toggle" role="group" aria-label="View">
-          <button type="button" class="active" data-view="chart">Chart</button><button type="button" data-view="table">Table</button>
-        </div>
+        <?= $viewToggle ?>
       </header>
       <div class="bcn-an-body">
         <?php $maxType = max(1, max(array_column($byType, 'value'))); ?>
@@ -168,25 +141,15 @@ function analytics_url(array $f): string
   </section>
 
   <section class="bcn-an-grid is-thirds">
-    <article class="bcn-card bcn-an-card" data-chart="byPurok" data-kind="hbars" data-unit="incidents">
+<?php foreach ($chartCards['thirds'] as [$key, $title, $kind]): ?>
+    <article class="bcn-card bcn-an-card" data-chart="<?= $key ?>" data-kind="<?= $kind ?>" data-unit="incidents">
       <header class="bcn-an-head">
-        <h2 class="bcn-h3 mb-0">By purok</h2>
-        <div class="bcn-an-toggle" role="group" aria-label="View">
-          <button type="button" class="active" data-view="chart">Chart</button><button type="button" data-view="table">Table</button>
-        </div>
+        <h2 class="bcn-h3 mb-0"><?= e($title) ?></h2>
+        <?= $viewToggle ?>
       </header>
       <div class="bcn-an-body"></div>
     </article>
-
-    <article class="bcn-card bcn-an-card" data-chart="byHour" data-kind="columns" data-unit="incidents">
-      <header class="bcn-an-head">
-        <h2 class="bcn-h3 mb-0">By time of day</h2>
-        <div class="bcn-an-toggle" role="group" aria-label="View">
-          <button type="button" class="active" data-view="chart">Chart</button><button type="button" data-view="table">Table</button>
-        </div>
-      </header>
-      <div class="bcn-an-body"></div>
-    </article>
+<?php endforeach; ?>
 
     <article class="bcn-card bcn-an-card">
       <header class="bcn-an-head">

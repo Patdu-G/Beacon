@@ -1,4 +1,6 @@
 <?php
+
+require_once __DIR__ . '/../../includes/Secret.php';
 class ApiToken
 {
     private const DAYS = 30;
@@ -31,12 +33,6 @@ class ApiToken
 
     private static function secret(): string
     {
-        static $secret = null;
-        if ($secret !== null) return $secret;
-        $file = __DIR__ . '/../../includes/api-secret.php';
-        if (!is_file($file)) {
-            file_put_contents($file, "<?php\n// Signs the mobile app's sign-in tokens. Keep it private; changing it signs everyone out.\nreturn '" . bin2hex(random_bytes(32)) . "';\n");
-        }
-        return $secret = (string) require $file;
+        return Secret::get();
     }
 }

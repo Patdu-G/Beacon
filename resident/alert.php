@@ -5,9 +5,10 @@ $currentUser = require_resident();
 
 $activePage = 'home';
 
-$alerts = array_column(db_rows('get_alerts', ['p_user_id' => $currentUser['id']]), null, 'report_id');
+$pending = $currentUser['account_status'] !== 'verified';
+$alerts = $pending ? [] : array_column(db_rows('get_alerts', ['p_user_id' => $currentUser['id']]), null, 'report_id');
 $alert  = $alerts[(int) ($_GET['id'] ?? 0)] ?? reset($alerts) ?: null;
-if (!$alert) http_response_code(404);
+if (!$alert && !$pending) http_response_code(404);
 
 if ($alert) {
     $type  = $incidentTypes[$alert['incident_type']]['label'];
@@ -30,7 +31,7 @@ if ($alert) {
         'height' => 220,
     ];
 }
-$pageTitle = $alert ? "$type alert" : 'Alert not found';
+$pageTitle = $alert ? "$type alert" : ($pending ? 'Alerts' : 'Alert not found');
 $others = array_filter($alerts, fn($a) => $alert && $a['report_id'] !== $alert['report_id']);
 $hotlines = array_merge([['name' => 'National Emergency Hotline', 'phone_no' => '911']], db_rows('get_hotlines'));
 ?>
@@ -46,7 +47,18 @@ $hotlines = array_merge([['name' => 'National Emergency Hotline', 'phone_no' => 
 <main class="bcn-res-main">
   <a href="index.php" class="bcn-res-back"><?= icon('arrow-left', 18) ?>Back to home</a>
 
-  <?php if (!$alert): ?>
+  <?php if ($pending): ?>
+    <div class="bcn-res-grid is-detail">
+      <section class="bcn-card bcn-res-card">
+        <h1 class="bcn-res-h2">Alerts start once you’re verified</h1>
+        <p class="bcn-body text-secondary-bcn mb-0">The barangay is still checking your account. Once it’s verified, you’ll get alerts here about emergencies within 500 m of your home.</p>
+        <p class="bcn-body text-secondary-bcn mb-0">You can already report an emergency from the <a href="index.php" class="bcn-link-red">home page</a>. To speed up verification, visit the Barangay Wawa hall with a valid ID.</p>
+      </section>
+      <aside class="d-flex flex-column gap-4">
+        <?php require __DIR__ . '/../includes/hotlines-card.php'; ?>
+      </aside>
+    </div>
+  <?php elseif (!$alert): ?>
     <section class="bcn-card bcn-res-card">
       <h1 class="bcn-res-h2">No alerts</h1>
       <p class="bcn-body text-secondary-bcn mb-0">There are no emergencies near your home. <a href="index.php" class="bcn-link-red">Go back home</a>.</p>
@@ -96,21 +108,7 @@ $hotlines = array_merge([['name' => 'National Emergency Hotline', 'phone_no' => 
         <p class="bcn-caption text-secondary-bcn mb-0">The blue dot is your home. The circle shows the 500 m area where you get alerts.</p>
       </section>
 
-      <section class="bcn-card bcn-res-card">
-        <h2 class="bcn-h3 mb-0">Emergency hotlines</h2>
-        <ul class="bcn-res-hotlines">
-          <?php foreach ($hotlines as $h): ?>
-            <li>
-              <span class="bcn-res-hotline-icon"><?= icon('phone', 18) ?></span>
-              <span class="d-flex flex-column flex-grow-1 min-w-0">
-                <span class="bcn-body-strong"><?= e($h['name']) ?></span>
-                <span class="bcn-caption text-secondary-bcn"><?= e($h['phone_no']) ?></span>
-              </span>
-              <a href="tel:<?= e(preg_replace('/[^\d+]/', '', $h['phone_no'])) ?>" class="bcn-link-red">Call</a>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-      </section>
+      <?php require __DIR__ . '/../includes/hotlines-card.php'; ?>
 
       <?php if ($others): ?>
         <section class="bcn-card bcn-res-card">

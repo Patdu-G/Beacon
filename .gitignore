@@ -6,3 +6,4 @@ uploads/incidents/*
 !uploads/incidents/.gitkeep
 # Signs the mobile app tokens (created on first use)
 includes/api-secret.php
+includes/mail-config.php

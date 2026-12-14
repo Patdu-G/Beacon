@@ -26,14 +26,7 @@ $printLimit  = 200;
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Incident History · BEACON</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="../assets/css/beacon.css" rel="stylesheet">
+<?php $pageTitle = 'Incident History'; require __DIR__ . '/../includes/admin-head.php'; ?>
 </head>
 <body class="bcn-app">
 
@@ -65,44 +58,7 @@ $printLimit  = 200;
       <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="Search by ID, resident, responder or purok" aria-label="Search by ID, resident, responder or purok">
     </label>
 
-    <label class="bcn-select bcn-w-170">
-      <span class="bcn-select-label">Type:</span>
-      <select name="type" aria-label="Incident type">
-        <option value="all">All types</option>
-        <?php foreach ($incidentTypes as $key => $t): ?>
-          <option value="<?= $key ?>"<?= $filters['type'] === $key ? ' selected' : '' ?>><?= e($t['label']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-
-    <label class="bcn-select bcn-w-180">
-      <span class="bcn-select-label">Status:</span>
-      <select name="status" aria-label="Status">
-        <option value="all">All statuses</option>
-        <?php foreach ($statusLabels as $key => $label): ?>
-          <option value="<?= $key ?>"<?= $filters['status'] === $key ? ' selected' : '' ?>><?= e(ucfirst(strtolower($label))) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-
-    <label class="bcn-select bcn-w-180">
-      <span class="bcn-select-label">Purok:</span>
-      <select name="purok" aria-label="Purok">
-        <option value="all">All puroks</option>
-        <?php foreach (puroks() as $id => $p): ?>
-          <option value="<?= $id ?>"<?= $filters['purok'] === $id ? ' selected' : '' ?>><?= e($p['name']) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-
-    <label class="bcn-select bcn-w-230">
-      <span class="bcn-select-label">Date:</span>
-      <select name="date" aria-label="Date range">
-        <?php foreach ($presets as $key => [$label]): ?>
-          <option value="<?= $key ?>"<?= $filters['date'] === $key ? ' selected' : '' ?>><?= e($label) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </label>
+    <?php $selects = filter_selects(['type', 'status', 'purok', 'date']); require __DIR__ . '/../includes/filter-selects.php'; ?>
 
     <?php if (filter_query($filters) !== ''): ?>
       <a href="incident-history.php" class="bcn-link-muted">Clear filters</a>
@@ -152,20 +108,7 @@ $printLimit  = 200;
       <p class="bcn-body text-secondary-bcn mb-0 flex-grow-1">
         <?= $total ? 'Showing ' . number_format($offset + 1) . '–' . number_format($offset + count($visible)) . ' of ' . number_format($total) . ' reports' : 'No reports' ?>
       </p>
-      <?php if ($pages > 1): ?>
-        <nav class="bcn-pager" aria-label="Pages">
-          <?php if ($page > 1): ?>
-            <a href="<?= e($history_url(['page' => $page - 1])) ?>">← Prev</a>
-          <?php endif; ?>
-          <?php foreach (page_numbers($page, $pages) as $p): ?>
-            <?php if ($p === null): ?><span aria-hidden="true">…</span>
-            <?php else: ?><a href="<?= e($history_url(['page' => $p])) ?>"<?= $p === $page ? ' class="active" aria-current="page"' : '' ?>><?= number_format($p) ?></a><?php endif; ?>
-          <?php endforeach; ?>
-          <?php if ($page < $pages): ?>
-            <a href="<?= e($history_url(['page' => $page + 1])) ?>">Next →</a>
-          <?php endif; ?>
-        </nav>
-      <?php endif; ?>
+      <?php $pageUrl = fn(int $p) => $history_url(['page' => $p]); require __DIR__ . '/../includes/pager.php'; ?>
     </footer>
   </section>
 </main>

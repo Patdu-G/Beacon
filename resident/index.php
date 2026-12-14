@@ -12,6 +12,13 @@ $latest    = db_row('search_reports', $me + ['p_limit' => 1]);
 $flash = $_SESSION['bcn_res_flash'] ?? [];
 unset($_SESSION['bcn_res_flash']);
 $sent = isset($flash['sent']) ? db_row('get_report', ['p_report_id' => $flash['sent']] + $me) : null;
+$sentDetails = $sent ? [
+    'Report ID' => '#' . e($sent['report_code']),
+    'Type'      => e($incidentTypes[$sent['incident_type']]['label']),
+    'Location'  => e($sent['purok_name']) . ', Brgy. Wawa',
+    'Sent'      => e(fmt_full($sent['created_at'])),
+    'Status'    => '<span class="bcn-badge is-received"><span class="bcn-badge-dot"></span><span class="bcn-badge-text">RECEIVED</span></span>',
+] : [];
 
 $home = $currentUser['home_latitude'] !== null ? [(float) $currentUser['home_latitude'], (float) $currentUser['home_longitude']] : null;
 $radius = 500;
@@ -166,11 +173,9 @@ $incidentPins = array_map(fn($i) => [
         <p class="bcn-res-modal-text">Barangay Wawa received your <?= e(strtolower($incidentTypes[$sent['incident_type']]['label'])) ?> report and the hall alarm is ringing. A responder will be assigned shortly. Keep your phone nearby.</p>
       </div>
       <dl class="bcn-res-details">
-        <div><dt>Report ID</dt><dd>#<?= e($sent['report_code']) ?></dd></div>
-        <div><dt>Type</dt><dd><?= e($incidentTypes[$sent['incident_type']]['label']) ?></dd></div>
-        <div><dt>Location</dt><dd><?= e($sent['purok_name']) ?>, Brgy. Wawa</dd></div>
-        <div><dt>Sent</dt><dd><?= e(fmt_full($sent['created_at'])) ?></dd></div>
-        <div><dt>Status</dt><dd><span class="bcn-badge is-received"><span class="bcn-badge-dot"></span><span class="bcn-badge-text">RECEIVED</span></span></dd></div>
+<?php foreach ($sentDetails as $label => $html): ?>
+        <div><dt><?= e($label) ?></dt><dd><?= $html ?></dd></div>
+<?php endforeach; ?>
       </dl>
       <div class="bcn-res-modal-actions">
         <button type="button" class="bcn-btn-outline-red" data-bs-dismiss="modal">Back to home</button>

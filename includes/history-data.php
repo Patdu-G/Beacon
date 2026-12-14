@@ -50,17 +50,27 @@ function filter_query(array $f, array $override = []): string
     return $p ? '?' . http_build_query($p) : '';
 }
 
-function page_numbers(int $page, int $pages): array
-{
-    $show = array_unique(array_filter([1, $page - 2, $page - 1, $page, $page + 1, $page + 2, $pages],
-        fn($p) => $p >= 1 && $p <= $pages));
-    sort($show);
-    $out = [];
-    foreach ($show as $i => $p) {
-        if ($i > 0 && $p - $show[$i - 1] > 1) $out[] = null;
-        $out[] = $p;
-    }
-    return $out;
-}
-
 function fmt_reported(string $dt): string { return date('M j, g:i A', strtotime($dt)); }
+
+function filter_selects(array $wanted): array
+{
+    global $incidentTypes, $statusLabels;
+    $defs = [
+        'type'   => ['label' => 'Type',   'aria' => 'Incident type', 'width' => 'bcn-w-170', 'all' => 'All types',
+                     'options' => array_map(fn($t) => $t['label'], $incidentTypes)],
+        'status' => ['label' => 'Status', 'aria' => 'Status',        'width' => 'bcn-w-180', 'all' => 'All statuses',
+                     'options' => array_map(fn($l) => ucfirst(strtolower($l)), $statusLabels)],
+        'purok'  => ['label' => 'Purok',  'aria' => 'Purok',         'width' => 'bcn-w-180', 'all' => 'All puroks',
+                     'options' => array_map(fn($p) => $p['name'], puroks())],
+        'date'   => ['label' => 'Date',   'aria' => 'Date range',    'width' => 'bcn-w-230', 'all' => null,
+                     'options' => array_map(fn($p) => $p[0], date_presets())],
+    ];
+    $selects = [];
+    foreach ($wanted as $key => $name) {
+        $label = is_string($key) ? $name : null;
+        $name  = is_string($key) ? $key : $name;
+        $selects[$name] = $defs[$name] + ['name' => $name];
+        if ($label) $selects[$name]['label'] = $selects[$name]['aria'] = $label;
+    }
+    return $selects;
+}

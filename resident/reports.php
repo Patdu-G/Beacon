@@ -12,8 +12,18 @@ $filters = [
     'resolved' => ['label' => 'Resolved', 'status' => 'resolved'],
 ];
 $filter = isset($filters[$_GET['filter'] ?? '']) ? $_GET['filter'] : 'all';
-$mine  = ['p_user_id' => $currentUser['id']];
-$shown = db_rows('search_reports', $mine + ['p_status' => $filters[$filter]['status'], 'p_limit' => 50]);
+$mine   = ['p_user_id' => $currentUser['id']];
+$counts = array_map(fn($f) => (int) db_value('count_reports', $mine + ['p_status' => $f['status']]), $filters);
+
+$perPage = 10;
+$total   = $counts[$filter];
+$pages   = max(1, (int) ceil($total / $perPage));
+$page    = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+$offset  = ($page - 1) * $perPage;
+$shown   = db_rows('search_reports', $mine + ['p_status' => $filters[$filter]['status'], 'p_limit' => $perPage, 'p_offset' => $offset]);
+
+$reportsUrl = fn(string $f, int $p = 1) => 'reports.php' . (($q = http_build_query(array_filter(['filter' => $f === 'all' ? null : $f, 'page' => $p > 1 ? $p : null]))) ? '?' . $q : '');
+$pageUrl    = fn(int $p) => $reportsUrl($filter, $p);
 ?>
 <!doctype html>
 <html lang="en">
@@ -31,9 +41,8 @@ $shown = db_rows('search_reports', $mine + ['p_status' => $filters[$filter]['sta
       <p class="bcn-res-lead mb-0">Every emergency you’ve reported to Barangay Wawa.</p>
     </div>
     <nav class="bcn-res-filter" aria-label="Filter reports">
-      <?php foreach ($filters as $key => $f):
-          $count = db_value('count_reports', $mine + ['p_status' => $f['status']]); ?>
-        <a href="reports.php<?= $key === 'all' ? '' : '?filter=' . $key ?>" class="bcn-res-filter-tab<?= $key === $filter ? ' active' : '' ?>"<?= $key === $filter ? ' aria-current="page"' : '' ?>><?= e($f['label']) ?> (<?= $count ?>)</a>
+      <?php foreach ($filters as $key => $f): ?>
+        <a href="<?= e($reportsUrl($key)) ?>" class="bcn-res-filter-tab<?= $key === $filter ? ' active' : '' ?>"<?= $key === $filter ? ' aria-current="page"' : '' ?>><?= e($f['label']) ?> (<?= $counts[$key] ?>)</a>
       <?php endforeach; ?>
     </nav>
   </div>
@@ -59,6 +68,11 @@ $shown = db_rows('search_reports', $mine + ['p_status' => $filters[$filter]['sta
     <?php endforeach; ?>
     <?php if (!$shown): ?>
       <p class="bcn-res-list-empty">No <?= $filter === 'all' ? '' : e(strtolower($filters[$filter]['label'])) . ' ' ?>reports yet.</p>
+    <?php else: ?>
+      <footer class="bcn-table-footer bcn-res-list-foot">
+        <p class="bcn-body text-secondary-bcn mb-0 flex-grow-1">Showing <?= $offset + 1 ?>–<?= $offset + count($shown) ?> of <?= $total ?> reports</p>
+        <?php require __DIR__ . '/../includes/pager.php'; ?>
+      </footer>
     <?php endif; ?>
   </section>
 </main>

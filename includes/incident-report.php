@@ -10,6 +10,14 @@ $timeline = [
     ['Responder arrived', $r['arrived_at']],
     ['Marked resolved', $r['resolved_at']],
 ];
+$details = [
+    'Reported by'     => $r['reporter_name'],
+    'Contact number'  => format_mobile($r['reporter_mobile']),
+    'Date reported'   => fmt_full($r['created_at']),
+    'Responder'       => $r['responder_name'] ? $r['responder_name'] . ($r['responder_position'] ? ' · ' . $r['responder_position'] : '') : '—',
+    'Response time'   => fmt_minutes(minutes_between($r['created_at'], $r['responded_at'])),
+    'Time to resolve' => fmt_minutes(minutes_between($r['created_at'], $r['resolved_at'])),
+];
 ?>
 <article class="bcn-report" id="report-<?= $r['report_id'] ?>">
   <header class="bcn-report-head">
@@ -40,12 +48,9 @@ $timeline = [
   </div>
 
   <dl class="bcn-report-grid">
-    <div><dt>Reported by</dt><dd><?= e($r['reporter_name']) ?></dd></div>
-    <div><dt>Contact number</dt><dd><?= e(format_mobile($r['reporter_mobile'])) ?></dd></div>
-    <div><dt>Date reported</dt><dd><?= e(fmt_full($r['created_at'])) ?></dd></div>
-    <div><dt>Responder</dt><dd><?= e($r['responder_name'] ? $r['responder_name'] . ($r['responder_position'] ? ' · ' . $r['responder_position'] : '') : '—') ?></dd></div>
-    <div><dt>Response time</dt><dd><?= e(fmt_minutes(minutes_between($r['created_at'], $r['responded_at']))) ?></dd></div>
-    <div><dt>Time to resolve</dt><dd><?= e(fmt_minutes(minutes_between($r['created_at'], $r['resolved_at']))) ?></dd></div>
+<?php foreach ($details as $label => $value): ?>
+    <div><dt><?= e($label) ?></dt><dd><?= e($value) ?></dd></div>
+<?php endforeach; ?>
   </dl>
 
   <div class="bcn-report-cols">

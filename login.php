@@ -67,42 +67,11 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?= $tab === 'signup' ? 'Sign up' : 'Log in' ?> · BEACON</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="assets/css/beacon.css" rel="stylesheet">
-  <?= map_assets('') ?>
+<?php $pageTitle = $tab === 'signup' ? 'Sign up' : 'Log in'; $withMap = true; require __DIR__ . '/includes/auth-head.php'; ?>
 </head>
 <body class="bcn-auth" data-tab="<?= $tab ?>">
 
-<aside class="bcn-auth-brand">
-  <span class="bcn-auth-ring" aria-hidden="true"></span>
-  <span class="bcn-auth-glow" aria-hidden="true"></span>
-
-  <div class="bcn-brand bcn-auth-logo">
-    <img src="<?= $icons ?>brand-mark.svg" width="44" height="44" alt="">
-    <div class="bcn-wordmark">
-      <span class="bcn-wordmark-title">BEACON</span>
-      <span class="bcn-wordmark-sub">Barangay Wawa · Tanauan City</span>
-    </div>
-  </div>
-
-  <div class="bcn-auth-message">
-    <h1 class="bcn-auth-headline">Faster emergency response for Barangay Wawa.</h1>
-    <p class="bcn-auth-sub">Report emergencies in seconds, follow their status live and get alerts about emergencies near your home.</p>
-    <ul class="bcn-auth-features">
-      <li><span class="bcn-auth-tile"><img src="<?= $icons ?>feature-bolt.svg" width="18" height="18" alt=""></span>One-tap SOS with your live location</li>
-      <li><span class="bcn-auth-tile"><img src="<?= $icons ?>feature-map.svg" width="18" height="18" alt=""></span>Live incident map and status tracking</li>
-      <li><span class="bcn-auth-tile"><img src="<?= $icons ?>feature-megaphone.svg" width="18" height="18" alt=""></span>Alerts within 500 m of your home and the barangay hall alarm</li>
-    </ul>
-  </div>
-
-  <p class="bcn-auth-footer">BARANGAY EMERGENCY ALERT &amp; COMMUNITY OCCURRENCE NOTIFICATION</p>
-</aside>
+<?php require __DIR__ . '/includes/auth-brand.php'; ?>
 
 <main class="bcn-auth-side">
   <div class="bcn-auth-form">
@@ -142,6 +111,7 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
             <button type="button" class="bcn-eye" data-toggle-password="loginPassword" aria-label="Show password"><img src="<?= $icons ?>auth-eye.svg" width="18" height="18" alt=""></button>
           </div>
         </div>
+        <p class="bcn-auth-forgot"><a href="forgot-password.php">Forgot password?</a></p>
         <button type="submit" class="bcn-btn-red w-100 bcn-auth-submit">Log in <img src="<?= $icons ?>arrow-right-white.svg" width="18" height="18" alt=""></button>
       </form>
       <p class="bcn-auth-switch">New to BEACON? <a href="login.php?tab=signup" data-tab-link="signup">Create an account</a></p>

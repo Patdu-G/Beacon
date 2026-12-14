@@ -214,3 +214,16 @@ function save_photo(?array $file): ?string
     }
     return $name;
 }
+
+function page_numbers(int $page, int $pages): array
+{
+    $show = array_unique(array_filter([1, $page - 2, $page - 1, $page, $page + 1, $page + 2, $pages],
+        fn($p) => $p >= 1 && $p <= $pages));
+    sort($show);
+    $out = [];
+    foreach ($show as $i => $p) {
+        if ($i > 0 && $p - $show[$i - 1] > 1) $out[] = null;
+        $out[] = $p;
+    }
+    return $out;
+}

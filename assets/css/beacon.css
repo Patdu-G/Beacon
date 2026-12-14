@@ -805,6 +805,10 @@ html, body { height: 100%; }
 .bcn-auth .bcn-auth-submit:hover { background: linear-gradient(90deg, #960b22 0%, #b80e2a 55%, #c8102e 100%); }
 .bcn-auth-switch { margin: calc(var(--a-row-gap) * 1.1) 0 0; text-align: center; font: 400 14px/20px var(--font-body); color: var(--text-secondary); }
 .bcn-auth-switch a { font-weight: 600; color: var(--brand-red); text-decoration: none; }
+.bcn-auth-forgot { margin: -4px 0 0; text-align: right; font: 500 14px/20px var(--font-body); }
+.bcn-auth-forgot a { color: var(--brand-red); text-decoration: none; }
+.bcn-auth-forgot a:hover, .bcn-auth-switch a:hover { text-decoration: underline; }
+.bcn-auth a.bcn-auth-submit { display: flex; align-items: center; justify-content: center; color: #fff; text-decoration: none; }
 .bcn-auth-switch a:hover { text-decoration: underline; }
 
 @media (max-height: 720px) {

@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
@@ -51,7 +52,12 @@ export default function Home() {
       if (!perm.granted) return;
       const opts = { mediaTypes: ['images'], quality: 0.6 };
       const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-      if (!res.canceled) setPhoto(res.assets[0]);
+      if (res.canceled) return;
+      const asset = res.assets[0];
+      const ctx = ImageManipulator.manipulate(asset.uri);
+      if (asset.width > 1280) ctx.resize({ width: 1280 });
+      const img = await (await ctx.renderAsync()).saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
+      setPhoto({ uri: img.uri, base64: img.base64 });
     };
     if (Platform.OS === 'web') return pick(false);
     Alert.alert('Add a photo', undefined, [
@@ -64,19 +70,14 @@ export default function Home() {
   const send = async () => {
     setBusy(true); setError('');
     try {
-      const form = new FormData();
-      form.append('type', sos);
-      if (note.trim()) form.append('note', note.trim());
+      // Sent as JSON with the photo in base64: Android's multipart upload failed before reaching the server
+      const body = { type: sos };
+      if (note.trim()) body.note = note.trim();
       if (gps.state === 'on') {
-        form.append('lat', String(gps.lat)); form.append('lng', String(gps.lng)); form.append('accuracy', String(gps.accuracy));
+        body.lat = String(gps.lat); body.lng = String(gps.lng); body.accuracy = String(Math.round(gps.accuracy ?? 0));
       }
-      if (photo) {
-        const mime = photo.mimeType || 'image/jpeg';
-        const name = photo.fileName || `photo.${mime.split('/')[1] || 'jpg'}`;
-        if (Platform.OS === 'web') form.append('photo', await (await fetch(photo.uri)).blob(), name);
-        else form.append('photo', { uri: photo.uri, name, type: mime });
-      }
-      const { report } = await api('reports.php', { method: 'POST', form });
+      if (photo?.base64) body.photo_base64 = photo.base64;
+      const { report } = await api('reports.php', { method: 'POST', json: body });
       setSos(null);
       setSent(report);
       reports.reload();

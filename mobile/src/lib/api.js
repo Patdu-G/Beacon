@@ -5,6 +5,7 @@ import { getItem, setItem } from './storage';
 const SERVER_KEY = 'beacon.server';
 
 export function defaultServer() {
+  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
   if (Platform.OS === 'web' && typeof location !== 'undefined') return `${location.origin}/Beacon/api`;
   const host = (Constants.expoConfig?.hostUri || '').split(':')[0];
   return host ? `http://${host}/Beacon/api` : 'http://192.168.1.10/Beacon/api';
@@ -55,7 +56,7 @@ export async function api(path, { method = 'GET', json, form } = {}) {
   let res;
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15000);
+    const timer = setTimeout(() => ctrl.abort(), form || json?.photo_base64 ? 60000 : 15000);
     res = await fetch(`${getServer()}/${path}`, { method, headers, body, signal: ctrl.signal });
     clearTimeout(timer);
   } catch {

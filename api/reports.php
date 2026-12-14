@@ -14,7 +14,9 @@ if ($method === 'POST') {
     $acc = filter_var($in['accuracy'] ?? '', FILTER_VALIDATE_INT);
     $hasGps = $lat !== false && $lng !== false;
 
-    $photo = save_photo($_FILES['photo'] ?? null);
+    $photo = !empty($in['photo_base64'])
+        ? save_photo_base64((string) $in['photo_base64'])
+        : save_photo($_FILES['photo'] ?? null);
     $result = db_call('create_report', [
         'p_user_id'        => $me,
         'p_incident_type'  => $type,

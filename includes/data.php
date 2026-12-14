@@ -215,6 +215,22 @@ function save_photo(?array $file): ?string
     return $name;
 }
 
+// Same checks as save_photo(), for a photo sent as base64 in a JSON body (the mobile app)
+function save_photo_base64(string $data): ?string
+{
+    $bytes = base64_decode(preg_replace('#^data:image/[a-z]+;base64,#i', '', $data), true);
+    $exts = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'];
+    $info = $bytes !== false && $bytes !== '' ? @getimagesizefromstring($bytes) : false;
+    if (!$info || !isset($exts[$info[2]]) || strlen($bytes) > 5 * 1024 * 1024) {
+        throw new UserError('The photo must be a JPG, PNG or WebP up to 5 MB.');
+    }
+    $name = bin2hex(random_bytes(10)) . '.' . $exts[$info[2]];
+    if (file_put_contents(__DIR__ . '/../uploads/incidents/' . $name, $bytes) === false) {
+        throw new UserError('The photo could not be saved. Please try again.');
+    }
+    return $name;
+}
+
 function page_numbers(int $page, int $pages): array
 {
     $show = array_unique(array_filter([1, $page - 2, $page - 1, $page, $page + 1, $page + 2, $pages],

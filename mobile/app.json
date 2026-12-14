@@ -24,7 +24,12 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "CAMERA", "VIBRATE"],
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA",
+        "VIBRATE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -33,15 +38,57 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
       "expo-secure-store",
-      ["expo-location", { "locationWhenInUsePermission": "BEACON sends your exact location with emergency reports so responders can find you." }],
-      ["expo-image-picker", { "cameraPermission": "Take a photo of the emergency to send with your report.", "photosPermission": "Choose a photo of the emergency to send with your report." }],
-      ["expo-notifications", { "color": "#C8102E" }],
-      ["expo-splash-screen", { "backgroundColor": "#C8102E", "image": "./assets/images/splash-icon.png", "imageWidth": 76 }]
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BEACON sends your exact location with emergency reports so responders can find you."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of the emergency to send with your report.",
+          "photosPermission": "Choose a photo of the emergency to send with your report."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#C8102E"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#C8102E",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "5290a085-6685-4e5f-a70a-b0ba0681dd3b"
+      }
+    },
+    "owner": "gabgab29"
   }
 }

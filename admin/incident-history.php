@@ -55,7 +55,7 @@ $printLimit  = 200;
   <form class="bcn-filters" method="get" action="incident-history.php" id="bcnFilters">
     <label class="bcn-search bcn-w-260">
       <img src="<?= $icons ?>search.svg" width="18" height="18" alt="">
-      <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="Search by ID, resident, responder or purok" aria-label="Search by ID, resident, responder or purok">
+      <input type="search" name="q" value="<?= e($filters['q']) ?>" placeholder="Search by ID, type, status, resident, responder or purok" aria-label="Search by ID, type, status, resident, responder or purok">
     </label>
 
     <?php $selects = filter_selects(['type', 'status', 'purok', 'date']); require __DIR__ . '/../includes/filter-selects.php'; ?>

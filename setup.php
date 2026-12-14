@@ -1,9 +1,4 @@
 <?php
-/**
- * BEACON — create the MySQL database and fill it with the sample data.
- * Open http://localhost/Beacon/setup.php and press the button.
- * Works only from this computer (localhost). Running it again RESETS all data.
- */
 if (!in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
     http_response_code(403);
     exit('setup.php only runs on localhost.');
@@ -25,7 +20,6 @@ function seed_database(): array
     $server->exec('USE `' . DB_NAME . '`');
     $server->exec("SET time_zone = '+08:00'");
 
-    // Schema: run each statement in database/schema.sql
     $sql = preg_replace('/^\s*--.*$/m', '', file_get_contents(__DIR__ . '/database/schema.sql'));
     foreach (array_filter(array_map('trim', explode(';', $sql))) as $stmt) {
         $server->exec($stmt);
@@ -34,7 +28,6 @@ function seed_database(): array
     $pdo = $server;
     $pdo->beginTransaction();
 
-    // ---------- Users (same 64 accounts as Users & Roles) ----------
     $hash = password_hash(BEACON_DEMO_PASSWORD, PASSWORD_DEFAULT);
     $insUser = $pdo->prepare('INSERT INTO users (id, name, email, password_hash, contact, role, position, purok, address, emergency_name, emergency_contact, prefs, on_duty, duty_since, account)
                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -54,7 +47,6 @@ function seed_database(): array
         $byName[$u['name']] = $u['id'];
     }
 
-    // ---------- Incidents (Incident History, moved 2 days later so the newest is Dec 11) ----------
     $shift = fn(?string $t) => $t ? date('Y-m-d H:i:s', strtotime($t . ' +2 days')) : null;
     $insInc = $pdo->prepare('INSERT INTO incidents (id, type, status, purok, landmark, reporter_id, reporter_name, reporter_contact, responder_id, note, photo,
                                outcome, injuries, resolution_note, reported_at, responded_at, arrived_at, resolved_at)
@@ -83,14 +75,12 @@ function seed_database(): array
         $count++;
     }
 
-    // ---------- Juan Dela Cruz's own reports (resident web sample data) ----------
     $juan = $byName['Juan Dela Cruz'];
     $juanContact = '09177774521';
     foreach (resident_reports_seed() as $r) {
         $day = substr($r['sent_at'], 0, 10);
         $at  = fn(int $i) => isset($r['timeline'][$i]) ? date('Y-m-d H:i:s', strtotime($day . ' ' . $r['timeline'][$i][1])) : null;
         if ($r['id'] === 'BCN-0142') {
-            // Keep it waiting for a responder (matches the dashboard and responder RS-01), with Juan's note and photo
             $pdo->prepare('UPDATE incidents SET reporter_id = ?, reporter_contact = ?, landmark = ?, note = ?, photo = ? WHERE id = ?')
                 ->execute([$juan, $juanContact, $r['landmark'], $r['note'], $r['photo'], $r['id']]);
             continue;
@@ -110,7 +100,6 @@ function seed_database(): array
         $count++;
     }
 
-    // ---------- Alerts ----------
     $insAlert = $pdo->prepare('INSERT INTO alerts (id, kind, title, body, summary, status_text, is_live, incident_id, area_label, area_purok, steps, updates, issued_at)
                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     foreach ($alerts as $a) {
@@ -132,7 +121,6 @@ function seed_database(): array
     ];
 }
 
-// ---------- Page ----------
 $result = null;
 $error  = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['confirm'] ?? '') === 'yes') {

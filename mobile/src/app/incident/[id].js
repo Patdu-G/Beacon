@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import BarangayMap from '../../components/BarangayMap';
+import LeafletMap from '../../components/LeafletMap';
 import { Camera, Check, ChevronLeft, MapPin, Navigation, Phone, TypeGlyph, VolumeX } from '../../components/icons';
 import Timeline from '../../components/Timeline';
 import { BottomSheet, Button, Chip, ErrorBox, Field, IconDisc, Loading, StatusBadge } from '../../components/ui';
@@ -67,7 +67,7 @@ export default function IncidentDetail() {
     <View style={{ flex: 1, backgroundColor: '#fff' }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 130 + insets.bottom }}>
         <View>
-          <BarangayMap height={280 + insets.top} center={i.mapPoint || [380, 230]} pins={i.mapPoint ? [{ type: i.type, x: i.mapPoint[0], y: i.mapPoint[1] }] : []} style={{ borderRadius: 0 }} />
+          <LeafletMap height={280 + insets.top} interactive={false} pins={i.gps ? [{ id: i.id, type: i.type, lat: i.gps.lat, lng: i.gps.lng }] : []} style={{ borderRadius: 0 }} />
           <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/(responder)'))} style={[styles.back, { top: insets.top + 12 }]} accessibilityLabel="Back">
             <ChevronLeft size={22} color={colors.text} />
           </Pressable>

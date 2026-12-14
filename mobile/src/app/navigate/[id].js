@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import BarangayMap from '../../components/BarangayMap';
+import LeafletMap from '../../components/LeafletMap';
 import { ChevronLeft, MapIcon, Navigation, Phone } from '../../components/icons';
 import { Button, ErrorBox } from '../../components/ui';
 import { api } from '../../lib/api';
@@ -13,8 +13,6 @@ import { useApi } from '../../lib/useApi';
 import { useMyLocation } from '../../lib/useMyLocation';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const HALL = [430, 166];
-
 export default function NavigateScreen() {
   const { id } = useLocalSearchParams();
   const insets = useSafeAreaInsets();
@@ -23,8 +21,7 @@ export default function NavigateScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const i = data?.incident;
-  const dest = i?.mapPoint || [380, 230];
-  const route = `M${HALL[0]} ${HALL[1]} L${dest[0]} ${HALL[1]} L${dest[0]} ${dest[1] - 4}`;
+  const dest = i?.gps ? [i.gps.lat, i.gps.lng] : null;
   const meters = distanceM(me, i?.gps);
   const minutes = meters != null ? Math.max(1, Math.round(meters / 80)) : null;
 
@@ -44,8 +41,13 @@ export default function NavigateScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#efe9e1' }}>
-      <BarangayMap height="100%" scale={1.25} center={[(HALL[0] + dest[0]) / 2, (HALL[1] + dest[1]) / 2 + 60]} route={route}
-        pins={i ? [{ type: i.type, x: dest[0], y: dest[1] }] : []} you={HALL} style={StyleSheet.absoluteFill} />
+      <LeafletMap
+        style={[StyleSheet.absoluteFill, { borderRadius: 0 }]}
+        pins={dest ? [{ id: i.id, type: i.type, lat: dest[0], lng: dest[1] }] : []}
+        you={me}
+        line={me && dest ? [[me.lat, me.lng], dest] : null}
+        inset={{ top: insets.top + 80, bottom: 400 }}
+      />
 
       <View style={[styles.topRow, { top: insets.top + 12 }]}>
         <Pressable onPress={() => leave()} style={styles.back} accessibilityLabel="Back"><ChevronLeft size={22} color={colors.text} /></Pressable>
@@ -53,7 +55,7 @@ export default function NavigateScreen() {
           <View style={styles.turnIcon}><Navigation size={20} color="#fff" /></View>
           <View style={{ flex: 1 }}>
             <Text style={styles.turnTitle}>Head to {i?.purok || '…'}</Text>
-            <Text style={styles.turnSub} numberOfLines={1}>{i?.landmark || 'From the barangay hall'}</Text>
+            <Text style={styles.turnSub} numberOfLines={1}>{i?.landmark || (me ? 'Blue line: straight path from you' : 'Turn on GPS to see your position')}</Text>
           </View>
         </LinearGradient>
       </View>

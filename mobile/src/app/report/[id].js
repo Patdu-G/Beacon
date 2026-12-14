@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import BarangayMap from '../../components/BarangayMap';
+import LeafletMap from '../../components/LeafletMap';
 import { MapPin, Phone } from '../../components/icons';
 import Timeline from '../../components/Timeline';
 import { Button, Card, ErrorBox, Loading, RedHeader, Sheet, StatusBadge, TypeIcon } from '../../components/ui';
@@ -64,7 +64,7 @@ export default function ReportDetails() {
 
               <Card soft>
                 <Text style={type.h3}>Reported location</Text>
-                {r.mapPoint ? <BarangayMap height={200} center={r.mapPoint} pins={[{ type: r.type, x: r.mapPoint[0], y: r.mapPoint[1] }]} /> : null}
+                {r.gps ? <LeafletMap height={200} interactive={false} pins={[{ id: r.id, type: r.type, lat: r.gps.lat, lng: r.gps.lng }]} /> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <MapPin size={18} color={colors.red} />
                   <Text style={type.strong}>{r.purok}{r.landmark ? `, ${r.landmark}` : ', Brgy. Wawa'}</Text>

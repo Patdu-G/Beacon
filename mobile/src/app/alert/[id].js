@@ -2,20 +2,17 @@ import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import BarangayMap from '../../components/BarangayMap';
+import LeafletMap from '../../components/LeafletMap';
 import { MapPin, Phone, TypeGlyph } from '../../components/icons';
 import { Card, ErrorBox, Loading, RedHeader, Sheet } from '../../components/ui';
 import { dateTime, mobile, timeOfDay } from '../../lib/format';
 import { colors, fonts, gradient, type } from '../../lib/theme';
 import { useApi } from '../../lib/useApi';
 
-const PUROK_POINTS = { 'Purok 1': [123, 100], 'Purok 2': [304, 100], 'Purok 3': [125, 264], 'Purok 4': [304, 240], 'Purok 5': [627, 240], 'Purok 6': [304, 356] };
-
 export default function AlertDetails() {
   const { id } = useLocalSearchParams();
   const { data, error, loading, reload } = useApi(`alerts.php?id=${encodeURIComponent(id)}`, { poll: 20000 });
   const a = data?.alert;
-  const point = a?.area?.purok ? PUROK_POINTS[a.area.purok] : null;
   const advisory = a?.kind === 'advisory';
   const Glyph = a ? TypeGlyph[a.kind] || TypeGlyph.advisory : null;
 
@@ -63,7 +60,7 @@ export default function AlertDetails() {
 
               <Card soft>
                 <Text style={type.h3}>Affected area</Text>
-                <BarangayMap height={180} center={point || [380, 230]} pins={point ? [{ type: a.kind, x: point[0], y: point[1] }] : []} />
+                <LeafletMap height={180} interactive={false} pins={Number.isFinite(a.lat) ? [{ id: a.id, type: a.kind, lat: a.lat, lng: a.lng }] : []} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><MapPin size={18} color={colors.red} /><Text style={type.strong}>{a.area.label}</Text></View>
               </Card>
 

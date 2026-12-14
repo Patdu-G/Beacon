@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import BarangayMap, { Pin } from '../../components/BarangayMap';
+import LeafletMap from '../../components/LeafletMap';
 import { Button, Card, Chip, StatusBadge, TypeIcon } from '../../components/ui';
 import { timeAgo } from '../../lib/format';
 import { colors, fonts, incidentTypes, type } from '../../lib/theme';
@@ -13,21 +13,19 @@ export default function IncidentMap() {
   const { data } = useApi('incidents.php?filter=all', { poll: 10000 });
   const [kind, setKind] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
-  const shown = (data?.incidents || []).filter((i) => i.mapPoint && (kind === 'all' || i.type === kind));
+  const shown = (data?.incidents || []).filter((i) => i.gps && (kind === 'all' || i.type === kind));
   const selected = shown.find((i) => i.id === selectedId) || shown[0];
 
   return (
     <View style={{ flex: 1, backgroundColor: '#efe9e1' }}>
-      <BarangayMap height="100%" center={selected?.mapPoint || [380, 230]} scale={1.1} style={StyleSheet.absoluteFill}>
-        {({ at }) => shown.map((i) => {
-          const p = at(i.mapPoint);
-          return (
-            <Pressable key={i.id} onPress={() => setSelectedId(i.id)} style={{ position: 'absolute', left: p.left - 20, top: p.top - 48, transform: [{ scale: i.id === selected?.id ? 1.2 : 1 }] }}>
-              <Pin kind={i.type} />
-            </Pressable>
-          );
-        })}
-      </BarangayMap>
+      <LeafletMap
+        style={[StyleSheet.absoluteFill, { borderRadius: 0 }]}
+        pins={shown.map((i) => ({ id: i.id, type: i.type, lat: i.gps.lat, lng: i.gps.lng }))}
+        selected={selected?.id ?? null}
+        focus={selected ? [selected.gps.lat, selected.gps.lng] : null}
+        onPinPress={setSelectedId}
+        inset={{ top: insets.top + 130, bottom: 170 }}
+      />
 
       <Card style={[styles.top, { top: insets.top + 12 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

@@ -63,7 +63,7 @@ export default function ResidentProfile() {
               </View>
               {errors.purok ? <Text style={styles.err}>{errors.purok}</Text> : null}
             </View>
-            <Field label="Street address" optional value={form.address} onChangeText={set('address')} maxLength={120} placeholder="House no., street" error={errors.address} />
+            <Field label="House no." value={form.address} onChangeText={set('address')} keyboardType="number-pad" maxLength={3} placeholder="e.g. 12" error={errors.address} />
             <Field label="Emergency contact" optional value={form.emergencyName} onChangeText={set('emergencyName')} maxLength={80} placeholder="Name and relationship" error={errors.emergencyName} />
             <Field label="Emergency contact number" optional prefix="+63" value={form.emergencyContact} onChangeText={set('emergencyContact')} keyboardType="phone-pad" maxLength={12} error={errors.emergencyContact} />
             <Button title="Save changes" onPress={save} loading={busy} />

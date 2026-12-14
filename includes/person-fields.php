@@ -71,13 +71,3 @@ $inv = fn($k) => isset($errors[$k]) ? ' is-invalid' : '';
     <?= $err('house_no') ?>
   </div>
 </div>
-
-<?php if ($prefix !== 'su'):  ?>
-<div class="bcn-auth-row">
-  <div class="bcn-field">
-    <label class="bcn-field-label" for="<?= $prefix ?>Street">Street <span class="bcn-opt">(optional)</span></label>
-    <div class="bcn-box<?= $inv('street') ?>"><input id="<?= $prefix ?>Street" name="street" class="bcn-upper" value="<?= $v('street') ?>" autocomplete="address-line1" maxlength="150" placeholder="e.g. Rizal St."></div>
-    <?= $err('street') ?>
-  </div>
-</div>
-<?php endif; ?>

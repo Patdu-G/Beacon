@@ -21,7 +21,7 @@ class Presenter
 
     public static function user(array $u): array
     {
-        $address = trim($u['house_no'] . ' ' . ($u['street'] ?? ''));
+        $address = (string) $u['house_no'];
         return [
             'id' => (int) $u['user_id'], 'name' => $u['full_name'], 'initials' => initials($u['full_name']),
             'email' => $u['email'], 'contact' => format_mobile($u['mobile_no']), 'role' => $u['role'],
